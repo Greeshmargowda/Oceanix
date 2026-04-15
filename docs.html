@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block page_title %}Protocol Whitepaper & Architecture{% endblock %}
+
+{% block content %}
+<div class="space-y-8 max-w-5xl mx-auto fade-in pb-20">
+    
+    <div class="text-center mb-12">
+        <div class="font-display text-[10px] font-semibold tracking-[3px] text-teal-400 uppercase mb-2">Technical Documentation</div>
+        <h2 class="font-display text-4xl font-bold text-white mb-4">How OCEANIX Works</h2>
+        <p class="text-[#7BA8BE] max-w-3xl mx-auto leading-relaxed">
+            OCEANIX is a decentralized physical infrastructure network (DePIN) powered by Multi-Agent AI and Computer Vision. This document outlines the core algorithms, tokenomics, and verification protocols that drive the platform.
+        </p>
+    </div>
+
+    <div class="bg-[#041E2E] border border-[rgba(10,75,107,0.5)] rounded-2xl p-8 shadow-lg">
+        <h3 class="font-display text-2xl font-bold text-white mb-6 border-b border-[rgba(10,75,107,0.5)] pb-4 flex items-center gap-3">
+            <span class="text-teal-400">01.</span> Reef Health AI & CoralCredits
+        </h3>
+        
+        <p class="text-[#7BA8BE] text-sm leading-relaxed mb-6">
+            When a diver uploads a transect photo, the image is passed through our custom YOLOv8 object detection model. The model identifies anomalies such as plastic waste, fishing nets, and bleaching events. The <strong>Reef Health Score (RHS)</strong> is dynamically calculated based on the frequency of these threats.
+        </p>
+
+        <div class="bg-[#031D2B] border border-[rgba(10,75,107,0.5)] rounded-xl p-6 mb-6 font-mono text-xs text-teal-300 shadow-inner">
+            <div class="text-gray-500 mb-2"># Core Algorithm (engine.py)</div>
+            YOLO_THREATS = YOLOv8.detect(image)<br><br>
+            BASE_HEALTH = 92 - (YOLO_THREATS * 10)<br>
+            RHS = clamp(BASE_HEALTH, min=10, max=100)<br><br>
+            DELTA = RHS - HISTORICAL_BASELINE<br>
+            CREDITS_MINTED = DELTA * 2.0
+        </div>
+
+        <div class="bg-[#052E42]/50 border-l-4 border-teal-400 p-5 rounded-r-xl">
+            <h4 class="text-white font-bold mb-2">Scenario Example: Diver Survey</h4>
+            <p class="text-sm text-gray-400 leading-relaxed">
+                A diver submits a photo of a recovering reef/the oil rig captures an image of the coral reef. The YOLOv8 model detects <strong>1 piece of plastic</strong>. <br>
+                <span class="text-teal-400 font-bold">1. RHS Calculation:</span> Base health is <code class="bg-[#031D2B] px-1 rounded text-teal-300">92 - (1 * 10) = 82</code>.<br>
+                <span class="text-teal-400 font-bold">2. Credit Minting:</span> The historical baseline for this reef was <strong>75</strong>. The Delta is <code class="bg-[#031D2B] px-1 rounded text-teal-300">82 - 75 = +7</code>.<br>
+                <span class="text-teal-400 font-bold">3. Payout:</span> The diver is minted <code class="bg-[#031D2B] px-1 rounded text-teal-300">7 * 2.0 = 14.0 CoralCredits</code>. At a market rate of $15/cr, the diver earns <strong>$210</strong> for their validated data.
+            </p>
+        </div>
+    </div>
+
+    <div class="bg-[#041E2E] border border-[rgba(10,75,107,0.5)] rounded-2xl p-8 shadow-lg">
+        <h3 class="font-display text-2xl font-bold text-white mb-6 border-b border-[rgba(10,75,107,0.5)] pb-4 flex items-center gap-3">
+            <span class="text-teal-400">02.</span> MycoNet Fungal Bioremediation
+        </h3>
+        
+        <p class="text-[#7BA8BE] text-sm leading-relaxed mb-6">
+            The MycoNet sub-system empowers local fishermen and Self-Help Groups (SHGs) to passively clean oil and chemical spills using <em>Pleurotus ostreatus</em> mycelium mats. Credits are minted based on the bio-accumulation rate of the fungi.
+        </p>
+
+        <div class="bg-[#031D2B] border border-[rgba(10,75,107,0.5)] rounded-xl p-6 mb-6 font-mono text-xs text-purple-300 shadow-inner">
+            <div class="text-gray-500 mb-2"># Bioaccumulation & Minting Logic</div>
+            HYDROCARBONS_ABSORBED_PER_MAT = 1.5kg<br>
+            BIO_MULTIPLIER = 2.0  <span class="text-gray-500"># Prevents toxicity compounding in food chain</span><br><br>
+            CO2_EQUIVALENT = HYDROCARBONS_ABSORBED_PER_MAT * BIO_MULTIPLIER<br>
+            MYCOCREDS_MINTED = CO2_EQUIVALENT  <span class="text-gray-500"># 1 Credit = 1 Tonne / Unit proxy</span><br>
+            <span class="text-teal-400"># Result: 3 Credits per verified Mat Deployment</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-[#052E42]/50 border-l-4 border-purple-400 p-5 rounded-r-xl">
+                <h4 class="text-white font-bold mb-2">Scenario Example: Spill Response</h4>
+                <p class="text-sm text-gray-400 leading-relaxed">
+                    A fisherman reports a minor diesel spill. He deploys <strong>5 mycelium mats</strong> manufactured by a local women's SHG. Once the AI verifies the deployment photo and GPS coordinates match the spill zone, <strong>15 MycoCredits</strong> are minted.
+                </p>
+            </div>
+            
+            <div class="bg-[#031D2B] p-5 rounded-xl border border-[rgba(10,75,107,0.5)]">
+                <h4 class="text-white font-bold mb-3 text-xs uppercase tracking-widest">Smart Contract Revenue Split</h4>
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between text-xs"><span class="text-teal-400 font-bold">50%</span> <span class="text-gray-400">Fisherman (Deployment)</span></div>
+                    <div class="w-full h-1.5 bg-[#041E2E] rounded-full overflow-hidden"><div class="h-full bg-teal-400 w-1/2"></div></div>
+                    
+                    <div class="flex items-center justify-between text-xs"><span class="text-purple-400 font-bold">25%</span> <span class="text-gray-400">SHG (Manufacturing)</span></div>
+                    <div class="w-full h-1.5 bg-[#041E2E] rounded-full overflow-hidden"><div class="h-full bg-purple-400 w-1/4"></div></div>
+                    
+                    <div class="flex items-center justify-between text-xs"><span class="text-amber-400 font-bold">15%</span> <span class="text-gray-400">OCEANIX Platform</span></div>
+                    <div class="w-full h-1.5 bg-[#041E2E] rounded-full overflow-hidden"><div class="h-full bg-amber-400 w-[15%]"></div></div>
+                    
+                    <div class="flex items-center justify-between text-xs"><span class="text-blue-400 font-bold">10%</span> <span class="text-gray-400">R&D Treasury</span></div>
+                    <div class="w-full h-1.5 bg-[#041E2E] rounded-full overflow-hidden"><div class="h-full bg-blue-400 w-[10%]"></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="bg-[#041E2E] border border-[rgba(10,75,107,0.5)] rounded-2xl p-8 shadow-lg">
+        <h3 class="font-display text-2xl font-bold text-white mb-6 border-b border-[rgba(10,75,107,0.5)] pb-4 flex items-center gap-3">
+            <span class="text-teal-400">03.</span> Multi-Agent Telemetry (Global Dashboard)
+        </h3>
+        
+        <p class="text-[#7BA8BE] text-sm leading-relaxed mb-6">
+            The Global Intelligence Dashboard is powered by a decentralized <strong>Multi-Agent AI Architecture</strong>. Instead of a single monolithic formula, independent domain agents calculate specific environmental stressors in real-time. A master "Harmony" agent aggregates these outputs to calculate the Global System Resilience and trigger automated policy actions.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            
+            <div class="bg-[#031D2B] p-5 rounded-xl border border-[rgba(10,75,107,0.5)] shadow-inner flex flex-col">
+                <h4 class="text-white font-bold mb-2 text-xs uppercase tracking-widest flex items-center gap-2"><span class="text-teal-400">Agent 1:</span> Pollution Node</h4>
+                <p class="text-xs text-gray-400 mb-4 flex-grow">Processes Computer Vision (YOLOv8) inputs and riverine influx.</p>
+                <div class="font-mono text-[10px] text-teal-300 bg-[#021018] p-4 rounded-lg border border-[rgba(10,75,107,0.3)]">
+                    yolo_base = min(1.0, detected / 15.0)<br>
+                    score = (yolo_base * 0.4) + (river * 0.6)<br>
+                    if is_oil_spill: score = 1.0
+                </div>
+            </div>
+
+            <div class="bg-[#031D2B] p-5 rounded-xl border border-[rgba(10,75,107,0.5)] shadow-inner flex flex-col">
+                <h4 class="text-white font-bold mb-2 text-xs uppercase tracking-widest flex items-center gap-2"><span class="text-teal-400">Agent 2:</span> Biodiversity Node</h4>
+                <p class="text-xs text-gray-400 mb-4 flex-grow">Calculates thermal and acidification stress on coral vitality.</p>
+                <div class="font-mono text-[10px] text-teal-300 bg-[#021018] p-4 rounded-lg border border-[rgba(10,75,107,0.3)]">
+                    temp_stress = max(0, (temp - 27.0) / 5.0)<br>
+                    ph_stress = max(0, (8.1 - ph) / 0.5)<br>
+                    bio_score = max(0.0, 1.0 - total_stress)
+                </div>
+            </div>
+
+            <div class="bg-[#031D2B] p-5 rounded-xl border border-[rgba(10,75,107,0.5)] shadow-inner flex flex-col">
+                <h4 class="text-white font-bold mb-2 text-xs uppercase tracking-widest flex items-center gap-2"><span class="text-teal-400">Agents 3 & 4:</span> Acoustic & Toxicity</h4>
+                <p class="text-xs text-gray-400 mb-4 flex-grow">Monitors heavy metals (Shipbreaking) and blast fishing events.</p>
+                <div class="font-mono text-[10px] text-teal-300 bg-[#021018] p-4 rounded-lg border border-[rgba(10,75,107,0.3)]">
+                    metals_ppm = (river_influx * 45) + 12.5<br>
+                    dynamite = fishing > 0.6 & rand > 0.8<br>
+                    if dynamite: noise = 180.0 dB
+                </div>
+            </div>
+
+            <div class="bg-[#031D2B] p-5 rounded-xl border border-[rgba(10,75,107,0.5)] shadow-inner flex flex-col">
+                <h4 class="text-white font-bold mb-2 text-xs uppercase tracking-widest flex items-center gap-2"><span class="text-teal-400">Agent 5:</span> Resource Node</h4>
+                <p class="text-xs text-gray-400 mb-4 flex-grow">Automates fishing quota policy based on extraction intensity.</p>
+                <div class="font-mono text-[10px] text-teal-300 bg-[#021018] p-4 rounded-lg border border-[rgba(10,75,107,0.3)]">
+                    stress = (fishing * 0.6) + (sand * 0.4)<br>
+                    if fishing > 0.7: action = "NO-TAKE"<br>
+                    elif fishing > 0.4: action = "REDUCE"
+                </div>
+            </div>
+
+            <div class="md:col-span-2 bg-[#031D2B] p-5 rounded-xl border border-[rgba(10,75,107,0.5)] shadow-inner flex flex-col lg:flex-row gap-6 items-center">
+                <div class="flex-1">
+                    <h4 class="text-white font-bold mb-2 text-xs uppercase tracking-widest flex items-center gap-2"><span class="text-teal-400">Master Agent:</span> Harmony Evaluator</h4>
+                    <p class="text-xs text-gray-400 mb-4 leading-relaxed">
+                        Ingests normalized data from all peripheral nodes. Applies a weighted algorithm to determine final System Resilience, dictates Global Status, and feeds output to Economics node for USD loss.
+                    </p>
+                </div>
+                
+                <div class="flex-1 w-full font-mono text-[10px] text-amber-300 bg-[#021018] p-4 rounded-lg border border-[rgba(10,75,107,0.3)] overflow-x-auto">
+                    <div class="text-gray-500 mb-1"># final_resilience_calculation()</div>
+                    resilience = (<br>
+                    &nbsp;&nbsp;0.25 * (1.0 - poll_score) + <br>
+                    &nbsp;&nbsp;0.25 * bio_score + <br>
+                    &nbsp;&nbsp;0.20 * (1.0 - res_score) + <br>
+                    &nbsp;&nbsp;0.15 * (1.0 - tox_stress) + <br>
+                    &nbsp;&nbsp;0.15 * (1.0 - noise_stress)<br>
+                    )<br>
+                    daily_loss_usd = 500k * (1.0 - resilience)
+                </div>
+            </div>
+
+        </div>
+        <div class="bg-[#041E2E] border border-[rgba(10,75,107,0.5)] rounded-2xl p-8 shadow-lg">
+        <h3 class="font-display text-2xl font-bold text-white mb-6 border-b border-[rgba(10,75,107,0.5)] pb-4 flex items-center gap-3">
+            <span class="text-teal-400">04.</span> Autonomous Surface Vehicles (ASV Fleet)
+        </h3>
+        
+        <p class="text-[#7BA8BE] text-sm leading-relaxed mb-6">
+            The OCEANIX ASV Fleet consists of autonomous drones stationed at coastal hubs. They are digitally tethered to the Global Dashboard's telemetry. When the master agent detects a <strong>Critical Spill</strong> or <strong>Systemic Collapse</strong>, the drones are dispatched automatically to the GPS coordinates for physical containment.
+        </p>
+
+        <div class="bg-[#031D2B] p-5 rounded-xl border border-[rgba(10,75,107,0.5)] shadow-inner flex flex-col md:flex-row gap-6 items-center">
+            <div class="flex-1 font-mono text-xs text-teal-300 bg-[#021018] p-4 rounded-lg border border-[rgba(10,75,107,0.3)] w-full">
+                <div class="text-gray-500 mb-1"># ASV Dispatch Logic</div>
+                if db["sim"]["spill"] == True:<br>
+                &nbsp;&nbsp;asv_fleet.status = "DEPLOYED"<br>
+                &nbsp;&nbsp;asv_fleet.active_drones = calculate_swarm_size(spread)<br>
+                &nbsp;&nbsp;dispatch_to_coordinates(spill.lat, spill.lon)<br>
+                else:<br>
+                &nbsp;&nbsp;asv_fleet.status = "STANDBY"
+            </div>
+            <div class="flex-1">
+                <h4 class="text-white font-bold mb-2 text-xs uppercase tracking-widest">Map UI Integration</h4>
+                <p class="text-xs text-gray-400 leading-relaxed">
+                    Fleet status is tracked live on the Map UI interface. During nominal operations, drones remain on <em>Standby</em>. During an alert, the interface updates to show active drones executing perimeter containment.
+                </p>
+            </div>
+        </div>
+    </div>
+    </div>
+  
+
+
+  
+
+      
+
+
+
+
+{% endblock %}

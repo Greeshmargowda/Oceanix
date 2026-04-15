@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block page_title %}Community Sentinel Portal{% endblock %}
+
+{% block content %}
+<div class="space-y-8 max-w-[1400px] mx-auto fade-in">
+    
+    <div class="text-center mb-10">
+        <div class="font-display text-[10px] font-semibold tracking-[3px] text-teal-400 uppercase mb-2">Citizen Science</div>
+        <h2 class="font-display text-3xl font-bold text-white mb-4">📸 Turn Your Camera Into a <span class="text-teal-400">Marine Sensor</span></h2>
+        <p class="text-[#7BA8BE] max-w-2xl mx-auto leading-relaxed">
+            Upload field evidence of Plastic Waste, Oil slicks, or IUU Fishing vessels. Our YOLOv8 AI model analyzes the image instantly and adjusts the Global Resilience Dashboard telemetry.
+        </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        
+        <div class="lg:col-span-7 bg-[#041E2E] border border-[rgba(10,75,107,0.5)] rounded-2xl p-8 shadow-lg">
+            <h3 class="font-display text-xl font-bold mb-6 border-b border-[rgba(10,75,107,0.5)] pb-4 text-white">1. Upload Evidence</h3>
+            
+            <form id="upload-form-citizen" class="space-y-6">
+                <div class="relative border-2 border-dashed border-[rgba(10,75,107,0.5)] rounded-xl bg-[#031D2B]/50 h-64 flex flex-col justify-center items-center group hover:border-[#00C9A7] hover:bg-[#00C9A7]/5 transition-all">
+                    <input type="file" id="citizen-img" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" required onchange="handleCitizenFile(this)">
+                    
+                    <div id="upload-icon" class="text-5xl mb-4 group-hover:scale-110 transition-transform duration-300">📷</div>
+                    <div class="font-display font-bold text-xl text-white mb-2" id="citizen-file-name">Click to browse or drag image</div>
+                    <div class="text-xs text-[#7BA8BE] font-bold uppercase tracking-widest">JPG, PNG — Max 5MB</div>
+                </div>
+                
+                <button type="submit" id="citizen-btn" class="btn-primary w-full py-4 text-sm font-bold tracking-widest uppercase shadow-[0_0_20px_rgba(0,201,167,0.2)] transition-all opacity-70" disabled>
+                    Run YOLO AI Analysis
+                </button>
+            </form>
+        </div>
+
+        <div class="lg:col-span-5 space-y-6">
+            <div class="bg-[#041E2E] border border-[rgba(10,75,107,0.5)] rounded-2xl p-6 shadow-lg">
+                <h3 class="font-display text-sm font-bold text-gray-300 mb-4 uppercase tracking-widest border-b border-[rgba(10,75,107,0.5)] pb-3">Analysis Engine</h3>
+                <div class="space-y-5 font-mono text-xs mt-6" id="ai-steps">
+                    <div class="flex items-center gap-4 text-gray-500 transition-all duration-300" id="step-cit-1"><div class="w-3 h-3 rounded border border-gray-500 transition-all duration-300"></div> Awaiting Upload</div>
+                    <div class="flex items-center gap-4 text-gray-500 transition-all duration-300" id="step-cit-2"><div class="w-3 h-3 rounded border border-gray-500 transition-all duration-300"></div> YOLO Neural Net</div>
+                    <div class="flex items-center gap-4 text-gray-500 transition-all duration-300" id="step-cit-3"><div class="w-3 h-3 rounded border border-gray-500 transition-all duration-300"></div> Telemetry Sync</div>
+                </div>
+            </div>
+
+            <div class="bg-[#041E2E] border border-[rgba(10,75,107,0.5)] rounded-2xl p-6 shadow-lg h-[310px] flex flex-col">
+                <h3 class="font-display text-sm font-bold text-gray-300 mb-4 uppercase tracking-widest border-b border-[rgba(10,75,107,0.5)] pb-3">Recent Logs</h3>
+                <ul id="citizen-log" class="space-y-3 text-sm font-mono text-[#7BA8BE] overflow-y-auto flex-grow pr-2">
+                    <li class="italic text-xs flex h-full items-center justify-center opacity-50" id="empty-log">No anomalies detected today.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .step-active { color: #00C9A7; font-weight: bold; }
+    .step-active div { background: #00C9A7; border-color: #00C9A7; box-shadow: 0 0 12px rgba(0,201,167,0.8); }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function handleCitizenFile(input) {
+        if(input.files.length > 0) {
+            const label = document.getElementById('citizen-file-name');
+            label.innerText = input.files[0].name; 
+            label.classList.add('text-teal-400');
+            document.getElementById('upload-icon').innerText = '✅';
+            
+            const btn = document.getElementById('citizen-btn');
+            btn.disabled = false;
+            btn.classList.remove('opacity-70');
+            
+            [1,2,3].forEach(i => {
+                document.getElementById(`step-cit-${i}`).className = "flex items-center gap-4 text-gray-500 transition-all duration-300";
+                document.getElementById(`step-cit-${i}`).children[0].className = "w-3 h-3 rounded border border-gray-500 transition-all duration-300";
+            });
+            
+            document.getElementById(`step-cit-1`).className = "flex items-center gap-4 step-active transition-all duration-300";
+            document.getElementById(`step-cit-1`).innerHTML = `<div class="w-3 h-3 rounded bg-teal-400 shadow-[0_0_12px_rgba(0,201,167,0.8)] transition-all duration-300"></div> File Acquired`;
+        }
+    }
+
+    document.getElementById('upload-form-citizen').addEventListener('submit', async (e) => {
+        e.preventDefault(); 
+        const imgInput = document.getElementById('citizen-img'); 
+        const btn = document.getElementById('citizen-btn');
+        if(!imgInput.files[0]) return;
+        
+        btn.disabled = true;
+        btn.innerText = "Analyzing Neural Net...";
+        btn.classList.add('opacity-70');
+        
+        document.getElementById(`step-cit-1`).className = "flex items-center gap-4 text-gray-500 transition-all duration-300";
+        document.getElementById(`step-cit-2`).className = "flex items-center gap-4 step-active transition-all duration-300";
+        document.getElementById(`step-cit-2`).innerHTML = `<div class="w-3 h-3 rounded bg-teal-400 shadow-[0_0_12px_rgba(0,201,167,0.8)] transition-all duration-300"></div> YOLO Neural Net`;
+
+        try {
+            const fd = new FormData(); 
+            fd.append('image', imgInput.files[0]);
+            
+            const res = await fetch('/api/citizen_upload', { method: 'POST', body: fd }); 
+            const data = await res.json();
+            
+            document.getElementById(`step-cit-2`).className = "flex items-center gap-4 text-gray-500 transition-all duration-300";
+            document.getElementById(`step-cit-3`).className = "flex items-center gap-4 step-active transition-all duration-300";
+            document.getElementById(`step-cit-3`).innerHTML = `<div class="w-3 h-3 rounded bg-teal-400 shadow-[0_0_12px_rgba(0,201,167,0.8)] transition-all duration-300"></div> Telemetry Sync`;
+
+            const emptyLog = document.getElementById('empty-log'); 
+            if(emptyLog) emptyLog.remove();
+            
+            const log = document.getElementById('citizen-log');
+            log.innerHTML = `
+                <li class="p-4 bg-[#031D2B] rounded-xl border border-[#FF6B6B]/40 text-teal-300 shadow-[0_0_15px_rgba(255,107,107,0.1)] mb-3">
+                    <div class="flex justify-between items-center mb-2">
+                        <div class="text-[10px] text-[#7BA8BE] font-bold tracking-widest uppercase">${data.time}</div>
+                        <span class="bg-[#FF6B6B]/20 text-[#FF6B6B] text-[10px] px-2 py-0.5 rounded font-bold">ALERT</span>
+                    </div>
+                    <span class="text-white text-xs">${data.filename}</span><br>
+                    <span class="font-bold text-[#FF6B6B] text-sm mt-1 block">🚨 ${data.objects_found} threat anomalies identified.</span>
+                </li>` + log.innerHTML;
+            
+            notify(`🚨 YOLO Alert: ${data.objects_found} anomalies detected. Pollution telemetry spiked globally.`);
+        } catch (error) {
+            notify("Error connecting to Python backend.");
+        } finally {
+            setTimeout(() => {
+                imgInput.value = ""; 
+                const label = document.getElementById('citizen-file-name');
+                label.innerText = "Click to browse or drag image"; 
+                label.classList.remove('text-teal-400');
+                document.getElementById('upload-icon').innerText = '📷';
+                btn.innerText = "RUN YOLO AI ANALYSIS";
+                
+                [1,2,3].forEach(i => {
+                    document.getElementById(`step-cit-${i}`).className = "flex items-center gap-4 text-gray-500 transition-all duration-300";
+                    document.getElementById(`step-cit-${i}`).innerHTML = `<div class="w-3 h-3 rounded border border-gray-500 transition-all duration-300"></div> ` + ["Awaiting Upload", "YOLO Neural Net", "Telemetry Sync"][i-1];
+                });
+            }, 3000);
+        }
+    });
+</script>
+{% endblock %}

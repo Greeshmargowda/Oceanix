@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block page_title %}Platform Overview{% endblock %}
+
+{% block content %}
+<div class="space-y-12 pb-20 fade-in">
+    <div class="text-center py-12">
+        <div class="font-display text-[11px] font-semibold tracking-[3px] text-teal-400 uppercase mb-6 flex items-center justify-center gap-3">
+            <span class="w-12 h-px bg-teal-400/50"></span>The Future of Ocean Conservation<span class="w-12 h-px bg-teal-400/50"></span>
+        </div>
+        <h1 class="font-display text-5xl md:text-7xl font-extrabold tracking-tight mb-6 leading-tight">
+            Intelligence that<br>
+            <span class="text-teal-400 relative">
+                Heals the Ocean
+                <span class="absolute bottom-[-4px] left-0 w-full h-[3px] bg-teal-400/40 rounded"></span>
+            </span>
+        </h1>
+        <p class="text-lg text-text-muted max-w-2xl mx-auto mb-10 leading-relaxed">
+            OCEANIX is a Multi-Agent AI platform that monitors marine ecosystem collapse. Fully integrated with <b>CoralCredit™</b> to finance reef restoration via YOLOv8 citizen science.
+        </p>
+        <div class="flex gap-4 justify-center">
+            <a href="/survey" class="btn-primary inline-block">Submit a Reef Survey</a>
+            <a href="/market" class="btn-secondary inline-block">Browse Credits Market</a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="card relative overflow-hidden group">
+            <div class="step-num">01</div>
+            <h3 class="font-display text-xl font-bold mb-2">Multi-Agent AI Engine</h3>
+            <p class="text-sm text-text-muted">Specialized agents track pollution, toxicity, and biodiversity in real-time, calculating unified resilience.</p>
+        </div>
+        <div class="card relative overflow-hidden group">
+            <div class="step-num">02</div>
+            <h3 class="font-display text-xl font-bold mb-2">YOLOv8 Citizen Science</h3>
+            <p class="text-sm text-text-muted">Upload dive photos. AI instantly scores reef health, detects plastic waste, and spots IUU fishing vessels.</p>
+        </div>
+        <div class="card relative overflow-hidden group">
+            <div class="step-num">03</div>
+            <h3 class="font-display text-xl font-bold mb-2">CoralCredit Finance</h3>
+            <p class="text-sm text-text-muted">Ecological improvement automatically mints tradable ERC-1155 tokens to fund continuous conservation.</p>
+        </div>
+    </div>
+</div>
+
+<style>
+    .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+{% endblock %}

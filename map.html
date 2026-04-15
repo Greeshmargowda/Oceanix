@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block page_title %}Autonomous Fleet Tracking{% endblock %}
+
+{% block content %}
+<div class="card p-2 h-[calc(100vh-200px)] w-full relative overflow-hidden fade-in">
+    <div class="absolute top-6 left-16 z-[400] bg-ocean-deep/90 p-4 rounded-lg border border-teal-500/50 text-xs font-mono shadow-2xl backdrop-blur">
+        <p class="text-teal-400 font-bold mb-2 text-sm">ASV Fleet Status</p>
+        <p class="mb-1 text-white">Active Drones: <span id="drone-count" class="font-bold">0</span></p>
+        <p class="text-white">Containment: <span id="contain-status" class="text-text-muted">Standby</span></p>
+    </div>
+    
+    <div id="map" class="h-full w-full rounded-lg z-0"></div>
+    <div class="relative w-full h-[600px] rounded-xl overflow-hidden border border-[rgba(10,75,107,0.5)] shadow-lg">
+    
+    <div id="map" class="w-full h-full z-10"></div>
+
+    <div class="absolute top-4 left-4 z-[400] bg-[#021018]/80 border border-teal-500/50 rounded-lg p-4 backdrop-blur-md shadow-[0_0_15px_rgba(0,201,167,0.15)] pointer-events-none">
+        <h4 class="text-teal-400 font-bold text-[10px] uppercase tracking-widest mb-2 font-display">ASV Fleet Status</h4>
+        <div class="font-mono text-xs text-gray-400 mb-1">
+            Active Drones: <span id="asv-active-count" class="text-white font-bold">0</span>
+        </div>
+        <div class="font-mono text-xs text-gray-400">
+            Containment: <span id="asv-containment-status" class="text-white font-bold">Standby</span>
+        </div>
+    </div>
+
+</div>
+</div>
+
+<style>
+    .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .drone-icon { background-color: var(--teal); border-radius: 50%; box-shadow: 0 0 12px var(--teal); border: 2px solid white; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 1. Initialize Map
+    const rigCoords = [20.6232, 92.3234]; // Bay of Bengal / Saint Martin's
+    const map = L.map('map', {zoomControl: false}).setView(rigCoords, 8);
+    
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    L.circleMarker(rigCoords, { 
+        radius: 8, 
+        fillColor: "var(--teal)", 
+        color: "#fff", 
+        weight: 2,
+        fillOpacity: 1
+    }).addTo(map).bindPopup("<b>OCEANIX Command Node</b>");
+
+    let pollutionRadius = L.circle(rigCoords, { 
+        color: 'var(--coral)', 
+        fillColor: 'var(--coral)', 
+        fillOpacity: 0.2, 
+        radius: 0 
+    }).addTo(map);
+
+    let drones = [];
+    let droneInterval;
+
+    // 2. Swarm Intelligence Logic
+    window.addEventListener('telemetryData', function(e) {
+        const m = e.detail.payload.metrics;
+        
+        // Update pollution radius based on server-side spill status
+        if (m.status === "SYSTEMIC COLLAPSE") {
+            pollutionRadius.setRadius(70000);
+            if (drones.length === 0) deployDrones();
+        } else if (m.status === "VULNERABLE SECTOR") {
+            pollutionRadius.setRadius(20000);
+        } else {
+            pollutionRadius.setRadius(0);
+            recallDrones();
+        }
+    });
+
+    function deployDrones() {
+        document.getElementById('drone-count').innerText = "3";
+        document.getElementById('contain-status').innerText = "Intercepting...";
+        document.getElementById('contain-status').className = "text-yellow-400 animate-pulse font-bold";
+
+        const startPositions = [[21.5, 91.0], [19.5, 93.5], [20.0, 91.0]];
+        drones = startPositions.map(c => L.marker(c, {
+            icon: L.divIcon({ className: 'drone-icon', iconSize: [14, 14] })
+        }).addTo(map));
+
+        if(droneInterval) clearInterval(droneInterval);
+        droneInterval = setInterval(() => {
+            let allArrived = true;
+            drones.forEach(drone => {
+                let cur = drone.getLatLng();
+                let latD = rigCoords[0] - cur.lat;
+                let lngD = rigCoords[1] - cur.lng;
+                
+                if (Math.abs(latD) > 0.05 || Math.abs(lngD) > 0.05) {
+                    allArrived = false;
+                    drone.setLatLng([cur.lat + latD * 0.06, cur.lng + lngD * 0.06]);
+                }
+            });
+
+            if (allArrived) {
+                clearInterval(droneInterval);
+                document.getElementById('contain-status').innerText = "Contained";
+                document.getElementById('contain-status').className = "text-teal-400 font-bold";
+            }
+        }, 100);
+    }
+
+    function recallDrones() {
+        drones.forEach(d => map.removeLayer(d));
+        drones = [];
+        document.getElementById('drone-count').innerText = "0";
+        document.getElementById('contain-status').innerText = "Standby";
+        document.getElementById('contain-status').className = "text-text-muted";
+        if(droneInterval) clearInterval(droneInterval);
+    }
+
+    // Fix for Leaflet sizing bugs in flex containers
+    setTimeout(() => map.invalidateSize(), 400);
+</script>
+{% endblock %}

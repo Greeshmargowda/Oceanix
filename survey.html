@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block page_title %}Reef Health AI Survey{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-6xl mx-auto fade-in">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        
+        <div class="space-y-6">
+            <div class="card bg-[#041E2E]">
+                <h3 class="font-display text-lg font-bold mb-4 text-white">Reef Details</h3>
+                <div class="mb-4">
+                    <label class="block text-xs font-bold text-[#7BA8BE] mb-2 tracking-wide uppercase">Reef Name</label>
+                    <input type="text" id="reef-name" value="Saint Martin's North Reef" class="w-full rounded-lg px-4 py-3 bg-[#052E42] border border-[rgba(10,75,107,0.5)] focus:border-teal-400 text-white outline-none transition-colors">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-[#7BA8BE] mb-2 tracking-wide uppercase">Latitude</label>
+                        <input type="number" value="20.6232" class="w-full rounded-lg px-4 py-3 bg-[#052E42] border border-[rgba(10,75,107,0.5)] focus:border-teal-400 text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#7BA8BE] mb-2 tracking-wide uppercase">Longitude</label>
+                        <input type="number" value="92.3234" class="w-full rounded-lg px-4 py-3 bg-[#052E42] border border-[rgba(10,75,107,0.5)] focus:border-teal-400 text-white outline-none">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-[#041E2E]">
+                <h3 class="font-display text-lg font-bold mb-4 text-white">Upload Field Photos</h3>
+                <form id="survey-form">
+                    
+                    <div class="relative border-2 border-dashed border-[rgba(10,75,107,0.5)] rounded-xl bg-[#031D2B]/50 h-56 flex flex-col justify-center items-center group hover:border-[#00C9A7] hover:bg-[#00C9A7]/5 transition-all">
+                        <input type="file" id="survey-file" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" onchange="handleFileSelect(this)">
+                        
+                        <div id="survey-icon" class="text-4xl mb-3 group-hover:scale-110 transition-transform duration-300">📸</div>
+                        <div class="font-display font-bold text-lg text-white mb-1" id="survey-file-name">Drop transect photos here</div>
+                        <div class="text-xs text-[#7BA8BE]" id="file-label">YOLOv8 will analyze coral health and threats.</div>
+                    </div>
+                    
+                    <div class="flex gap-4 mt-6">
+                        <button type="button" class="btn-secondary w-full py-3.5 text-xs font-bold tracking-widest uppercase rounded-lg" onclick="runSurveyAnalysis(true)">Analyse Sample Data</button>
+                        <button type="submit" class="btn-primary w-full py-3.5 text-xs font-bold tracking-widest uppercase rounded-lg opacity-70" id="submit-btn" disabled>Run AI Analysis</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card min-h-[560px] flex flex-col relative overflow-hidden bg-[#041E2E]">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="font-display text-lg font-bold text-white">Health Assessment</h3>
+                <span id="analysis-status" class="bg-[#F5E6C815] text-[#F5E6C8] border border-[#F5E6C830] text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest">Awaiting Data</span>
+            </div>
+
+            <div id="idle-area" class="flex-grow flex flex-col items-center justify-center text-[#7BA8BE] text-center">
+                <div class="text-5xl mb-4 opacity-80">🌊</div>
+                <p class="text-sm">Upload photos or use Sample Data<br>to trigger the AI sequence.</p>
+            </div>
+
+            <div id="scan-area" class="hidden flex-grow flex flex-col justify-center">
+                <div class="relative rounded-2xl overflow-hidden bg-[#052E42] border border-[rgba(10,75,107,0.5)] h-48 mb-8">
+                    <div class="h-full flex items-center justify-center text-7xl opacity-40">🪸</div>
+                    <div class="absolute inset-0 bg-[linear-gradient(rgba(0,201,167,0.1)_1px,transparent_1px),linear-gradient(90deg,rgba(0,201,167,0.1)_1px,transparent_1px)] bg-[size:40px_40px] opacity-30"></div>
+                    <div class="absolute left-0 w-full h-[3px] bg-[linear-gradient(90deg,transparent,#00C9A7,transparent)] shadow-[0_0_20px_#00C9A7] animate-[scan_2s_ease-in-out_infinite]"></div>
+                    <div class="absolute inset-0 flex items-center justify-center">
+                        <div class="font-display text-xs font-bold text-teal-400 tracking-[3px] bg-[#031D2B]/90 px-6 py-2 rounded-md border border-teal-500/30">PROCESSING NEURAL NET...</div>
+                    </div>
+                </div>
+                <div class="space-y-4 font-mono text-xs bg-[#052E42]/50 p-6 rounded-xl border border-[rgba(10,75,107,0.3)]">
+                    <div class="flex items-center gap-4 text-gray-500 transition-colors" id="step-1"><div class="w-3 h-3 rounded border border-gray-500"></div> VALIDATING METADATA...</div>
+                    <div class="flex items-center gap-4 text-gray-500 transition-colors" id="step-2"><div class="w-3 h-3 rounded border border-gray-500"></div> EXECUTING YOLOv8 MODEL...</div>
+                    <div class="flex items-center gap-4 text-gray-500 transition-colors" id="step-3"><div class="w-3 h-3 rounded border border-gray-500"></div> CALCULATING RHS DELTA...</div>
+                </div>
+            </div>
+
+            <div id="results-area" class="hidden flex-grow flex flex-col justify-center">
+                <div class="text-center mb-8">
+                    <div class="font-display text-7xl font-black text-teal-400 drop-shadow-[0_0_20px_rgba(0,201,167,0.3)]" id="rhs-display">0</div>
+                    <div class="text-[10px] text-[#7BA8BE] font-bold tracking-widest uppercase mt-3">Reef Health Score</div>
+                </div>
+
+                <div id="analysis-bars" class="space-y-5 mb-8 bg-[#052E42]/40 p-6 rounded-xl border border-[rgba(10,75,107,0.3)]"></div>
+
+                <div class="bg-[#052E42] rounded-xl p-6 border border-teal-500/20 shadow-[0_0_30px_rgba(0,201,167,0.05)]">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="text-[10px] text-[#7BA8BE] font-bold uppercase tracking-widest mb-1">Mintable Credits</p>
+                            <p class="font-display text-4xl font-extrabold text-white" id="credits-preview">0.0 <span class="text-teal-400 text-xl text-opacity-80">cr</span></p>
+                        </div>
+                        <button class="btn-primary py-4 px-8 text-sm font-bold tracking-widest uppercase shadow-[0_0_20px_rgba(0,201,167,0.2)]" id="mint-btn" onclick="mintCredits()">Mint to Ledger</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-8">
+        <h3 class="font-display text-xl font-bold mb-4 text-white">Recent Verified Surveys</h3>
+        <div class="overflow-x-auto border border-[rgba(10,75,107,0.5)] rounded-xl bg-[#041E2E]">
+            <table class="w-full text-left border-collapse">
+                <thead><tr class="bg-[#052E42] border-b border-[rgba(10,75,107,0.5)] text-[10px] text-[#7BA8BE] font-bold uppercase tracking-widest">
+                    <th class="p-5">Reef Zone</th><th class="p-5">RHS Score</th><th class="p-5">Delta</th><th class="p-5">Credits Issued</th><th class="p-5">Ledger Status</th>
+                </tr></thead>
+                <tbody id="surveys-table" class="text-sm"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes scan { 0% { top: 0%; opacity: 1; } 80% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+    .step-active { color: #00C9A7; font-weight: bold; }
+    .step-active div { background: #00C9A7; border-color: #00C9A7; box-shadow: 0 0 12px rgba(0,201,167,0.6); }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function handleFileSelect(input) {
+        if(input.files.length > 0) {
+            document.getElementById('survey-file-name').innerText = input.files[0].name;
+            document.getElementById('survey-file-name').classList.add('text-[#00C9A7]');
+            document.getElementById('survey-icon').innerText = '✅';
+            const btn = document.getElementById('submit-btn');
+            btn.disabled = false; btn.classList.remove('opacity-70');
+        }
+    }
+
+    document.getElementById('survey-form').onsubmit = async (e) => {
+        e.preventDefault();
+        runSurveyAnalysis(false);
+    }
+
+    async function runSurveyAnalysis(isSample) {
+        document.getElementById('idle-area').classList.add('hidden');
+        document.getElementById('results-area').classList.add('hidden');
+        document.getElementById('scan-area').classList.remove('hidden');
+        
+        const statusTag = document.getElementById('analysis-status');
+        statusTag.innerText = "Running Pipeline...";
+        statusTag.className = "bg-[#F5E6C815] text-[#F5E6C8] border border-[#F5E6C830] text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest animate-pulse";
+
+        [1, 2, 3].forEach(id => {
+            document.getElementById(`step-${id}`).className = "flex items-center gap-4 text-gray-500 transition-all duration-300";
+            document.getElementById(`step-${id}`).children[0].className = "w-3 h-3 rounded border border-gray-500";
+        });
+
+        const formData = new FormData();
+        if(!isSample) formData.append('image', document.getElementById('survey-file').files[0]);
+
+        const response = await fetch('/api/survey_upload', { method: 'POST', body: isSample ? null : formData });
+        const data = await response.json();
+
+        setTimeout(() => triggerStep(1), 500);
+        setTimeout(() => triggerStep(2), 1500);
+        setTimeout(() => triggerStep(3), 2500);
+
+        setTimeout(() => {
+            document.getElementById('scan-area').classList.add('hidden');
+            document.getElementById('results-area').classList.remove('hidden');
+            statusTag.innerText = "Verified ✓";
+            statusTag.className = "bg-[#00C9A720] text-[#00C9A7] border border-[#00C9A740] text-[10px] font-bold px-4 py-1 rounded-full uppercase tracking-widest";
+            
+            let currentRHS = 0; const targetRHS = data.rhs;
+            const interval = setInterval(() => { currentRHS += 2; if(currentRHS >= targetRHS) { currentRHS = targetRHS; clearInterval(interval); } document.getElementById('rhs-display').innerText = currentRHS; }, 15);
+
+            document.getElementById('credits-preview').innerHTML = `${data.credits.toFixed(1)} <span class="text-teal-400 text-xl text-opacity-80">cr</span>`;
+            
+            const bars = [ {l: 'Live Coral', v: data.metrics.live_coral, c: '#00C9A7'}, {l: 'Bleaching', v: data.metrics.bleaching, c: '#FF6B6B'}, {l: 'Plastic Waste', v: data.metrics.plastic_waste, c: '#FF9F43'} ];
+            document.getElementById('analysis-bars').innerHTML = bars.map(b => `<div class="flex items-center gap-4"><span class="font-bold text-[11px] uppercase tracking-widest w-32 text-[#7BA8BE]">${b.l}</span><div class="bg-[#031D2B] border border-[rgba(10,75,107,0.5)] flex-1 h-3 rounded-full overflow-hidden"><div class="h-full rounded-full transition-all duration-1000 ease-out" style="width: 0%; background:${b.c}" data-target="${b.v}%"></div></div><span class="text-xs font-bold w-12 text-right" style="color:${b.c}">${b.v}%</span></div>`).join('');
+            setTimeout(() => { document.querySelectorAll('#analysis-bars > div > div > div').forEach(bar => { bar.style.width = bar.getAttribute('data-target'); }); }, 50);
+            
+            if(data.credits > 0) { const mintBtn = document.getElementById('mint-btn'); mintBtn.disabled = false; mintBtn.innerText = "Mint to Ledger"; mintBtn.classList.remove('opacity-50', 'bg-[#0A4B6B]', 'text-[#7BA8BE]'); }
+        }, 3200);
+    }
+
+    function triggerStep(id) {
+        document.getElementById(`step-${id}`).className = "flex items-center gap-4 step-active transition-all duration-300";
+        document.getElementById(`step-${id}`).children[0].className = "w-3 h-3 rounded bg-teal-400 shadow-[0_0_12px_rgba(0,201,167,0.8)]";
+    }
+
+    async function mintCredits() {
+        const reef = document.getElementById('reef-name').value;
+        const res = await fetch('/api/mint', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ reef_name: reef }) });
+        if (res.ok) {
+            notify("✅ Credits Minted to Blockchain!");
+            const btn = document.getElementById('mint-btn'); btn.disabled = true; btn.innerText = "Minted ✓"; btn.classList.add('bg-[#0A4B6B]', 'text-[#7BA8BE]', 'shadow-none');
+            loadSurveyTable();
+        }
+    }
+
+    async function loadSurveyTable() {
+        const res = await fetch('/api/portfolio'); const data = await res.json();
+        document.getElementById('surveys-table').innerHTML = data.logs.map(s => `<tr class="border-b border-[rgba(10,75,107,0.5)] hover:bg-[#052E42]/50 transition-colors"><td class="p-5 font-sans font-bold text-white">${s.reef}</td><td class="p-5 text-[#00C9A7] font-bold text-lg">${s.rhs}</td><td class="p-5"><span class="tag ${s.delta.includes('+') ? 'tag-teal' : 'tag-coral'}">${s.delta}</span></td><td class="p-5 font-bold text-white">${s.credits} cr</td><td class="p-5"><span class="tag tag-sand bg-[#031D2B] border-[rgba(10,75,107,0.5)]">${s.status}</span></td></tr>`).join('');
+    }
+    loadSurveyTable();
+</script>
+{% endblock %}

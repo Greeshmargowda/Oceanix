@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block page_title %}CoralCredit Market{% endblock %}
+
+{% block content %}
+<div class="space-y-8 fade-in">
+    <div class="flex justify-between items-end gap-4 border-b border-[rgba(10,75,107,0.5)] pb-6">
+        <div>
+            <div class="font-display text-[11px] font-semibold tracking-[3px] text-teal-400 uppercase mb-2">Reef Health Finance</div>
+            <h2 class="font-display text-4xl font-extrabold">Open Marketplace</h2>
+        </div>
+    </div>
+    
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="market-stats"></div>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="market-grid"></div>
+</div>
+
+<div id="buy-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[200] hidden items-center justify-center">
+    <div class="bg-ocean-deep border border-[rgba(10,75,107,0.5)] rounded-2xl p-8 max-w-md w-full relative shadow-2xl">
+        <button onclick="closeModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white text-xl">✕</button>
+        <h2 class="font-display text-2xl font-bold mb-1 text-white" id="modal-reef-name">Reef Name</h2>
+        <p class="text-sm text-text-muted mb-6" id="modal-credit-id">Credit ID: CC-XXXX</p>
+        
+        <div id="modal-body" class="mb-6"></div>
+        
+        <div class="mb-6">
+            <label class="block text-xs text-text-muted mb-2 font-bold uppercase tracking-widest">Quantity To Retire</label>
+            <input type="number" id="buy-qty" value="1" min="1" class="w-full rounded-lg px-4 py-3 text-white" oninput="updateTotal()">
+        </div>
+        
+        <div class="bg-ocean-mid rounded-xl p-4 mb-6">
+            <div class="flex justify-between text-sm text-text-muted mb-2"><span>Price per credit</span><span id="price-per">--</span></div>
+            <div class="flex justify-between text-sm text-text-muted mb-2"><span>Network Fee</span><span id="price-fee">--</span></div>
+            <div class="flex justify-between font-display text-xl font-bold text-teal-400 border-t border-[rgba(10,75,107,0.5)] pt-3 mt-1"><span>Total</span><span id="price-total">--</span></div>
+        </div>
+        <button onclick="confirmPurchase()" class="btn-primary w-full py-4 text-lg shadow-lg">Purchase & Retire</button>
+    </div>
+</div>
+
+<style>
+    .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const MARKET_DATA = [
+        {id:'RF001',name:'Netrani North Wall',loc:'Karnataka Coast',rhs:72,credits:22,price:18,species:12,bleach:8},
+        {id:'RF002',name:'Lakshadweep Outer',loc:'Lakshadweep',rhs:84,credits:10,price:22,species:18,bleach:4},
+        {id:'RF005',name:'Bangaram Atoll East',loc:'Lakshadweep',rhs:91,credits:12,price:28,species:22,bleach:2},
+        {id:'RF003',name:'Havelock Wall',loc:'Andaman',rhs:58,credits:0,price:12,species:9,bleach:28}
+    ];
+    let selectedCredit = null;
+
+    function renderMarket() {
+        let activeCredits = MARKET_DATA.filter(r=>r.credits>0).reduce((s,r)=>s+r.credits,0);
+        document.getElementById('market-stats').innerHTML = [ 
+            {v: MARKET_DATA.length, l: 'Reefs tracked'}, 
+            {v: activeCredits, l: 'Credits available'}, 
+            {v: '$'+Math.round(MARKET_DATA.reduce((s,r)=>s+r.rhs,0)/MARKET_DATA.length), l: 'Avg RHS Score'}, 
+            {v: '$'+(MARKET_DATA.reduce((s,r)=>s+r.credits*r.price,0)/1000).toFixed(1)+'K', l: 'Market Volume'} 
+        ].map(s => `<div class="card p-5"><div class="text-xs text-gray-400 mb-1 uppercase tracking-widest">${s.l}</div><div class="font-display text-3xl font-bold text-teal-400">${s.v}</div></div>`).join('');
+
+        document.getElementById('market-grid').innerHTML = MARKET_DATA.map(r => `
+            <div class="card cursor-pointer hover:-translate-y-1 hover:shadow-2xl hover:shadow-teal-500/10 transition-all" onclick="openBuyModal('${r.id}')">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <div class="text-[10px] text-gray-400 font-mono mb-1">CC-${r.id}</div>
+                        <div class="font-display font-bold text-lg leading-tight">${r.name}</div>
+                        <div class="text-xs text-gray-400 mt-1">📍 ${r.loc}</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="font-display text-2xl font-bold text-teal-400">$${r.price}</div>
+                        <div class="text-[10px] text-gray-400">per credit</div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 mb-4">
+                    <div class="bg-ocean-mid rounded p-2 text-center"><div class="text-[10px] text-gray-400 mb-1">RHS Score</div><div class="font-bold ${r.rhs>=70?'text-teal-400':r.rhs>=50?'text-yellow-400':'text-coral'}">${r.rhs}/100</div></div>
+                    <div class="bg-ocean-mid rounded p-2 text-center"><div class="text-[10px] text-gray-400 mb-1">Available</div><div class="font-bold text-white">${r.credits} cr.</div></div>
+                </div>
+                <button class="btn-primary w-full py-2 text-sm" ${r.credits===0?'disabled':''}>${r.credits===0?'Sold Out':'Purchase & Retire'}</button>
+            </div>`).join('');
+    }
+
+    function openBuyModal(id) {
+        const r = MARKET_DATA.find(x => x.id === id); 
+        if (!r || r.credits === 0) return; 
+        selectedCredit = r;
+        document.getElementById('modal-reef-name').textContent = r.name; 
+        document.getElementById('modal-credit-id').textContent = `ID: CC-${r.id} · ${r.loc}`;
+        document.getElementById('buy-qty').max = r.credits; 
+        document.getElementById('buy-qty').value = 1;
+        
+        document.getElementById('modal-body').innerHTML = `
+            <div class="bg-ocean-mid p-4 rounded-xl flex justify-between border border-[rgba(10,75,107,0.5)]">
+                <div class="text-center"><div class="text-[10px] text-gray-400 mb-1 tracking-widest">RHS</div><div class="font-display text-xl font-bold text-teal-400">${r.rhs}/100</div></div>
+                <div class="text-center"><div class="text-[10px] text-gray-400 mb-1 tracking-widest">SPECIES</div><div class="font-display text-xl font-bold text-white">${r.species}</div></div>
+                <div class="text-center"><div class="text-[10px] text-gray-400 mb-1 tracking-widest">BLEACHING</div><div class="font-display text-xl font-bold ${r.bleach>20?'text-coral':'text-white'}">${r.bleach}%</div></div>
+            </div>`;
+        updateTotal(); 
+        document.getElementById('buy-modal').classList.remove('hidden'); 
+        document.getElementById('buy-modal').classList.add('flex');
+    }
+
+    function closeModal() {
+        document.getElementById('buy-modal').classList.add('hidden'); 
+        document.getElementById('buy-modal').classList.remove('flex');
+    }
+
+    function updateTotal() {
+        if (!selectedCredit) return;
+        const qty = parseInt(document.getElementById('buy-qty').value) || 1;
+        const sub = qty * selectedCredit.price; 
+        const fee = sub * 0.08;
+        document.getElementById('price-per').textContent = `$${selectedCredit.price}`; 
+        document.getElementById('price-fee').textContent = `$${fee.toFixed(2)}`; 
+        document.getElementById('price-total').textContent = `$${(sub + fee).toFixed(2)}`;
+    }
+
+    function confirmPurchase() { 
+        closeModal();
+        const qty = parseInt(document.getElementById('buy-qty').value) || 1;
+        selectedCredit.credits = Math.max(0, selectedCredit.credits - qty);
+        notify(`✅ Success! ${qty} CoralCredit(s) retired on-chain.`); 
+        renderMarket();
+    }
+
+    renderMarket();
+</script>
+{% endblock %}

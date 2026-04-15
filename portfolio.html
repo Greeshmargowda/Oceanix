@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block page_title %}Diver Dashboard{% endblock %}
+
+{% block content %}
+<div class="space-y-6 fade-in">
+    <div class="flex justify-between items-center mb-6 border-b border-[rgba(10,75,107,0.5)] pb-4">
+        <div>
+            <h2 class="font-display text-3xl font-bold">My Portfolio</h2>
+            <div class="font-mono text-xs bg-ocean-mid border border-[rgba(10,75,107,0.5)] px-3 py-1 rounded text-teal-400 mt-2 inline-block cursor-pointer" onclick="notify('Address copied!')">0xA3f4...91bC ↗</div>
+        </div>
+        <a href="/market" class="btn-primary inline-block">Marketplace</a>
+    </div>
+    
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="dash-portfolio-stats">
+        </div>
+    
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-6">
+        <div>
+            <h3 class="font-display text-xl font-bold mb-4">My Managed Reefs</h3>
+            <div id="my-reefs" class="space-y-4"></div>
+        </div>
+        <div class="space-y-6">
+            <div class="card">
+                <h3 class="font-display text-lg font-bold mb-4">Credit Earnings (6M)</h3>
+                <div class="w-full h-48 relative"><canvas id="earnings-chart"></canvas></div>
+            </div>
+            <div>
+                <h3 class="font-display text-xl font-bold mb-4">Recent Activity</h3>
+                <div class="timeline" id="activity-timeline"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let earningsChart = null;
+
+    async function loadPortfolio() {
+        try {
+            const res = await fetch('/api/portfolio'); 
+            const data = await res.json();
+            
+            // Render Stats
+            document.getElementById('dash-portfolio-stats').innerHTML = [
+                {l: 'Total Credits', v: data.credits.toFixed(1), c: 'text-teal-400'},
+                {l: 'Total Earnings', v: '$'+Math.round(data.earnings), c: 'text-teal-400'},
+                {l: 'Surveys', v: data.surveys, c: 'text-yellow-400'},
+                {l: 'Active Sites', v: '5', c: 'text-white'}
+            ].map(s => `<div class="card p-5"><div class="text-xs text-gray-400 mb-1 uppercase tracking-widest">${s.l}</div><div class="font-display text-3xl font-bold ${s.c}">${s.v}</div></div>`).join('');
+
+            // Render Managed Reefs (Mocked for UI purposes)
+            document.getElementById('my-reefs').innerHTML = `
+                <div class="card p-5 cursor-pointer hover:border-teal-500/50 transition" onclick="window.location.href='/market'">
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <div class="font-display font-bold text-lg">Lakshadweep Outer Atoll</div>
+                            <div class="text-xs text-text-muted">📍 Lakshadweep</div>
+                        </div>
+                        <span class="tag tag-teal">Premium</span>
+                    </div>
+                    <div class="flex justify-between items-end border-t border-[rgba(10,75,107,0.5)] pt-3 mt-2">
+                        <div class="text-center"><div class="text-[10px] text-text-muted mb-1">CURRENT RHS</div><div class="font-display text-2xl font-bold text-teal-400">84</div></div>
+                        <div class="text-center"><div class="text-[10px] text-text-muted mb-1">MINTED</div><div class="font-display text-2xl font-bold text-white">10</div></div>
+                    </div>
+                </div>`;
+
+            // Render Timeline
+            document.getElementById('activity-timeline').innerHTML = data.logs.slice(0,5).map(s => `
+                <div class="tl-item">
+                    <div class="tl-dot"></div>
+                    <div class="font-bold text-sm">${s.status} — ${s.reef}</div>
+                    <div class="text-xs text-gray-400">${s.credits} Credits processed. RHS: ${s.rhs} (${s.delta})</div>
+                </div>`).join('');
+
+            // Render Chart
+            if(earningsChart) earningsChart.destroy();
+            const ctx = document.getElementById('earnings-chart').getContext('2d');
+            earningsChart = new Chart(ctx, { 
+                type: 'bar', 
+                data: { 
+                    labels: ['Oct','Nov','Dec','Jan','Feb','Mar'], 
+                    datasets: [{ label: 'Credits sold', data: [8, 14, 6, 22, 18, 34], backgroundColor: 'rgba(0, 201, 167, 0.2)', borderColor: '#00C9A7', borderWidth: 2, borderRadius: 4 }] 
+                }, 
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { grid: { color: 'rgba(255,255,255,0.05)' } }, x: { grid: { display: false } } }, plugins: { legend: { display: false } } } 
+            });
+        } catch(e) {
+            console.error("Failed to load portfolio", e);
+        }
+    }
+
+    loadPortfolio();
+</script>
+{% endblock %}

@@ -1,0 +1,46 @@
+{
+    "sim": {
+        "river": 0.1,
+        "fishing": 0.3,
+        "temp": 29.5,
+        "spill": true,
+        "yolo_detections": 0.0
+    },
+    "portfolio": {
+        "credits": 65.5,
+        "earnings": 982.5,
+        "surveys": 20,
+        "pending_credits": 12.0,
+        "current_rhs": 32,
+        "logs": [
+            {
+                "reef": "Saint Martin's North Reef",
+                "rhs": 32,
+                "delta": "+4",
+                "credits": "8.0",
+                "status": "Minted"
+            },
+            {
+                "reef": "Lakshadweep Outer Atoll",
+                "rhs": 92,
+                "delta": "+5",
+                "credits": "10.0",
+                "status": "Minted"
+            },
+            {
+                "reef": "Bangaram Atoll East",
+                "rhs": 91,
+                "delta": "+6",
+                "credits": "12.0",
+                "status": "Minted"
+            },
+            {
+                "reef": "Netrani North Wall",
+                "rhs": 72,
+                "delta": "+11",
+                "credits": "22.0",
+                "status": "Minted"
+            }
+        ]
+    }
+}

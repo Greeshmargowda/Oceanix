@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCEANIX OS | {{ active_tab | capitalize }}</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <style>
+        /* Global Variables & Core Styles */
+        :root {
+            --ocean-deep: #031D2B; --ocean-mid: #052E42; --ocean-light: #0A4B6B;
+            --teal: #00C9A7; --teal-dim: #00C9A740; --teal-glow: #00C9A720;
+            --coral: #FF6B6B; --coral-dim: #FF6B6B30;
+            --sand: #F5E6C8; --sand-dim: #F5E6C815;
+            --font-display: 'Syne', sans-serif; --font-body: 'DM Sans', sans-serif;
+        }
+        body { background: var(--ocean-deep); color: #FFF; font-family: var(--font-body); font-size: 14px; overflow-x: hidden; }
+        body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 0; opacity: .5; }
+        
+        .bg-orb { position: fixed; border-radius: 50%; filter: blur(120px); pointer-events: none; z-index: 0; }
+        .bg-orb-1 { width: 600px; height: 600px; background: #00C9A715; top: -200px; right: -200px; animation: orb1 20s ease-in-out infinite alternate; }
+        .bg-orb-2 { width: 500px; height: 500px; background: #0A4B6B35; bottom: -100px; left: -100px; animation: orb2 25s ease-in-out infinite alternate; }
+        @keyframes orb1 { from { transform: translate(0,0) scale(1); } to { transform: translate(-60px,80px) scale(1.2); } }
+        @keyframes orb2 { from { transform: translate(0,0) scale(1); } to { transform: translate(80px,-60px) scale(1.1); } }
+        
+        h1, h2, h3, .font-display { font-family: var(--font-display); }
+        .glass { background: rgba(5, 46, 66, 0.4); backdrop-filter: blur(20px); border: 1px solid var(--border); }
+        .card { background: var(--card-bg); border: 1px solid rgba(10,75,107,0.5); border-radius: 16px; padding: 24px; transition: all .3s; }
+        
+        .btn-primary { background: var(--teal); color: var(--ocean-deep); font-family: var(--font-display); font-weight: 700; padding: 12px 24px; border-radius: 10px; cursor: pointer; transition: all .2s; }
+        .btn-primary:hover:not(:disabled) { background: #00e0bb; transform: translateY(-2px); box-shadow: 0 12px 30px #00C9A740; }
+        .btn-primary:disabled { background: #0A4B6B; color: #7BA8BE; cursor: not-allowed; opacity: 0.7; }
+        .btn-secondary { background: transparent; color: var(--white); font-weight: 500; padding: 12px 24px; border-radius: 10px; border: 1px solid var(--border); cursor: pointer; transition: all .2s; }
+        .btn-secondary:hover { border-color: var(--teal); color: var(--teal); background: var(--teal-glow); }
+        
+        .tag { display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 20px; letter-spacing: .5px; }
+        .tag-teal { background: var(--teal-dim); color: var(--teal); border: 1px solid #00C9A740; }
+        .tag-coral { background: var(--coral-dim); color: var(--coral); border: 1px solid #FF6B6B30; }
+        .tag-sand { background: var(--sand-dim); color: var(--sand); border: 1px solid #F5E6C830; }
+        
+        input[type="text"], input[type="number"], select { background-color: var(--ocean-mid) !important; color: #FFFFFF !important; border: 1px solid rgba(10,75,107,0.5) !important; outline: none; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: var(--teal); border-radius: 4px; }
+        .notif { position: fixed; bottom: 24px; right: 24px; background: var(--teal); color: var(--ocean-deep); font-family: var(--font-display); font-weight: 700; padding: 14px 24px; border-radius: 12px; z-index: 999; transform: translateY(100px); transition: transform .4s cubic-bezier(.34,1.56,.64,1); box-shadow: 0 8px 32px #00C9A750; }
+        .notif.show { transform: translateY(0); }
+        
+        {% block extra_css %}{% endblock %}
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden relative">
+
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+
+    <nav class="w-72 glass h-full flex flex-col border-r border-teal-900/50 z-40 relative">
+        <div class="p-6 border-b border-teal-900/50 cursor-pointer" onclick="window.location.href='/'">
+            <h1 class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-emerald-300 tracking-tight font-display">OCEANIX</h1>
+            <p class="text-[10px] text-teal-200/50 uppercase tracking-widest mt-1">Global Command Node</p>
+        </div>
+        
+        <div class="flex flex-col p-4 gap-2 flex-grow overflow-y-auto">
+            <a href="/" class="tab-btn w-full text-left px-4 py-3 rounded-lg font-bold text-sm transition font-display {% if active_tab == 'home' %}bg-teal-900/40 border border-teal-500 text-teal-300{% else %}hover:bg-gray-800/50 text-gray-300{% endif %}">🏠 Platform Overview</a>
+            <a href="/dashboard" class="tab-btn w-full text-left px-4 py-3 rounded-lg font-bold text-sm transition font-display {% if active_tab == 'dashboard' %}bg-teal-900/40 border border-teal-500 text-teal-300{% else %}hover:bg-gray-800/50 text-gray-300{% endif %}">📊 Global Intelligence</a>
+            <a href="/map" class="tab-btn w-full text-left px-4 py-3 rounded-lg font-bold text-sm transition font-display {% if active_tab == 'map' %}bg-teal-900/40 border border-teal-500 text-teal-300{% else %}hover:bg-gray-800/50 text-gray-300{% endif %}">🗺️ Drone Swarm Fleet</a>
+            <a href="/survey" class="tab-btn w-full text-left px-4 py-3 rounded-lg font-bold text-sm transition font-display {% if active_tab == 'survey' %}bg-teal-900/40 border border-teal-500 text-teal-300{% else %}hover:bg-gray-800/50 text-gray-300{% endif %}">📸 Survey & AI Scan</a>
+            <a href="/portfolio" class="tab-btn w-full text-left px-4 py-3 rounded-lg font-bold text-sm transition font-display {% if active_tab == 'portfolio' %}bg-teal-900/40 border border-teal-500 text-teal-300{% else %}hover:bg-gray-800/50 text-gray-300{% endif %}">💼 Diver Portfolio</a>
+            <a href="/market" class="tab-btn w-full text-left px-4 py-3 rounded-lg font-bold text-sm transition font-display {% if active_tab == 'market' %}bg-teal-900/40 border border-teal-500 text-teal-300{% else %}hover:bg-gray-800/50 text-gray-300{% endif %}">🪸 CoralCredit Market</a>
+            <a href="/citizen" class="tab-btn w-full text-left px-4 py-3 rounded-lg font-bold text-sm transition font-display {% if active_tab == 'citizen' %}bg-teal-900/40 border border-teal-500 text-teal-300{% else %}hover:bg-gray-800/50 text-gray-300{% endif %}">📷 Citizen Upload (YOLO)</a>
+            <a href="/myconet" class="tab-btn w-full text-left px-4 py-3 rounded-lg font-bold text-sm transition font-display {% if active_tab == 'myconet' %}bg-teal-900/40 border border-teal-500 text-teal-300{% else %}hover:bg-gray-800/50 text-gray-300{% endif %}">🍄 MycoNet Remediation</a>
+            <a href="/terminal" class="tab-btn w-full text-left px-4 py-3 rounded-lg font-bold text-sm transition font-display {% if active_tab == 'terminal' %}bg-teal-900/40 border border-teal-500 text-teal-300{% else %}hover:bg-gray-800/50 text-gray-300{% endif %}">💻 Terminal Logs</a>
+            <a href="/whitepaper" class="tab-btn w-full text-left px-4 py-3 rounded-lg font-bold text-sm transition font-display {% if active_tab == 'whitepaper' %}bg-teal-900/40 border border-teal-500 text-teal-300{% else %}hover:bg-gray-800/50 text-gray-300{% endif %}">📖 Protocol Whitepaper</a>
+        </div>
+        
+        <div class="p-4 border-t border-teal-900/50 bg-gray-900/50 space-y-4">
+            <div class="flex justify-between items-end mb-2">
+                <h3 class="text-[10px] font-bold text-teal-400 uppercase tracking-widest font-display">Simulation Injector</h3>
+                <button onclick="resetSimulation()" class="text-[10px] text-gray-400 hover:text-white uppercase tracking-widest flex items-center gap-1 transition-colors">
+                    <span class="text-xs">↺</span> Reset
+                </button>
+            </div>            
+            <div class="group relative"><label class="flex justify-between text-[10px] text-gray-400"><span>Riverine Toxins</span> <span id="val-river" class="text-teal-400 font-bold">0.2</span></label><input type="range" id="sim-river" min="0" max="1" step="0.1" value="0.2" class="w-full accent-teal-400 mt-1" oninput="updateSliderVal('river')" onchange="updateSim()"></div>
+            <div class="group relative"><label class="flex justify-between text-[10px] text-gray-400"><span>IUU Fishing</span> <span id="val-fish" class="text-teal-400 font-bold">0.3</span></label><input type="range" id="sim-fish" min="0" max="1" step="0.1" value="0.3" class="w-full accent-teal-400 mt-1" oninput="updateSliderVal('fish')" onchange="updateSim()"></div>
+            <div class="group relative"><label class="flex justify-between text-[10px] text-gray-400"><span>Sea Temp (°C)</span> <span id="val-temp" class="text-teal-400 font-bold">28.5</span></label><input type="range" id="sim-temp" min="25" max="35" step="0.5" value="28.5" class="w-full accent-teal-400 mt-1" oninput="updateSliderVal('temp')" onchange="updateSim()"></div>
+            <button onclick="triggerOilSpill()" class="w-full mt-2 bg-coral/90 hover:bg-coral text-ocean-deep font-display py-2 rounded text-xs font-bold tracking-wider transition shadow-[0_0_15px_rgba(255,107,107,0.4)]">🔥 INJECT OIL SPILL</button>
+        </div>
+    </nav>
+
+    <main class="flex-grow h-full overflow-y-auto p-6 md:p-10 relative z-10">
+        
+        <header class="flex justify-between items-center mb-8 glass p-4 rounded-xl shadow-2xl">
+            <h2 class="text-xl font-bold text-white tracking-widest uppercase font-display">
+                {% block page_title %}{% endblock %}
+            </h2>
+            <div class="flex items-center gap-4">
+                <span class="flex items-center gap-2 text-xs font-mono text-teal-400"><span class="animate-ping h-2 w-2 bg-teal-500 rounded-full inline-block"></span> SYS_NOMINAL</span>
+                <div id="global-system-status" class="px-6 py-2 rounded-lg font-black text-sm tracking-widest text-white bg-teal-600 font-display">ECOSYSTEM RECOVERING</div>
+            </div>
+        </header>
+
+        {% block content %}{% endblock %}
+
+    </main>
+
+    <div id="chat-widget" class="absolute bottom-6 right-6 w-80 glass rounded-xl border border-teal-500/50 flex flex-col shadow-2xl z-50 overflow-hidden transition-all duration-300 h-96 bg-[#021018]/90 backdrop-blur-xl">
+        <div class="bg-teal-900/60 p-3 border-b border-teal-500/30 flex justify-between items-center cursor-pointer hover:bg-teal-900/80 transition-colors" onclick="toggleChat()">
+            <h3 class="font-display text-xs font-bold text-teal-300 uppercase tracking-widest flex items-center gap-2">🤖 OCEANIX Copilot</h3>
+            <span id="chat-toggle-icon" class="text-teal-400 text-xs transition-transform duration-300">▼</span>
+        </div>
+        
+        <div id="chat-body" class="flex flex-col flex-grow overflow-hidden">
+            <div id="chat-box" class="flex-grow p-4 overflow-y-auto flex flex-col gap-3 text-xs font-body">
+                <div class="bg-ocean-mid p-3 rounded-xl text-gray-200 self-start border border-[rgba(10,75,107,0.5)] shadow-md max-w-[85%]">
+                    System online. Powered by Gemini. Ask me for a tactical sitrep or how to mitigate current threats.
+                </div>
+            </div>
+            <div class="p-3 bg-ocean-deep border-t border-[rgba(10,75,107,0.5)] flex gap-2">
+                <input type="text" id="chat-input" class="flex-grow rounded-lg px-3 py-2 text-white text-xs outline-none bg-ocean-mid border border-[rgba(10,75,107,0.5)] focus:border-teal-400 transition-colors" placeholder="Ask AI...">
+                <button onclick="sendChat()" id="chat-send-btn" class="btn-primary px-3 py-1 text-xs">SEND</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="notif" id="notif"></div>
+
+    <script>
+        function notify(msg) { const el = document.getElementById('notif'); el.textContent = msg; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 3500); }
+        
+        function updateSliderVal(id) { document.getElementById(`val-${id}`).innerText = document.getElementById(`sim-${id}`).value; }
+        
+        async function updateSim() {
+            await fetch('/api/update_sim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ river: parseFloat(document.getElementById('sim-river').value), fishing: parseFloat(document.getElementById('sim-fish').value), temp: parseFloat(document.getElementById('sim-temp').value) }) });
+        }
+
+        async function resetSimulation() {
+            const res = await fetch('/api/reset_sim', { method: 'POST' });
+            const data = await res.json();
+            if (data.status === "success") {
+                // Update UI sliders to reflect default state
+                document.getElementById('sim-river').value = data.state.river;
+                document.getElementById('sim-fish').value = data.state.fishing;
+                document.getElementById('sim-temp').value = data.state.temp;
+                updateSliderVal('river'); updateSliderVal('fish'); updateSliderVal('temp');
+                
+                // NEW: Broadcast a global wipe signal to all tabs
+                window.dispatchEvent(new CustomEvent('simulationReset'));
+                
+                notify("✅ Simulation parameters and threat status reset.");
+            }
+        }
+
+        async function triggerOilSpill() {
+            await fetch('/api/update_sim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ spill: true }) });
+            if(window.location.pathname !== '/map') { window.location.href = '/map'; }
+        }
+
+        // Global WebSocket Connection (Runs on EVERY page)
+        const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(`${wsProtocol}//${window.location.host}/ws/telemetry`);
+        
+        ws.onmessage = function(e) {
+            const payload = JSON.parse(e.data); 
+            const m = payload.metrics;
+
+            // Update Header Status
+            const b = document.getElementById('global-system-status'); 
+            b.innerText = m.status;
+            b.className = "px-6 py-2 rounded-lg font-black text-sm tracking-widest text-white transition-all font-display " + (m.status === "ECOSYSTEM RECOVERING" ? "bg-teal-600 shadow-[0_0_15px_rgba(0,201,167,0.5)]" : (m.status === "VULNERABLE SECTOR" ? "bg-yellow-600" : "bg-coral shadow-[0_0_15px_rgba(255,107,107,0.8)] animate-pulse"));
+
+            // Trigger custom event so individual pages can listen to WebSocket data!
+            const event = new CustomEvent('telemetryData', { detail: { payload: payload } });
+            window.dispatchEvent(event);
+        };
+
+        // Toggle Chatbot collapse
+        function toggleChat() {
+            const widget = document.getElementById('chat-widget');
+            const icon = document.getElementById('chat-toggle-icon');
+            
+            if (widget.classList.contains('h-96')) {
+                widget.classList.remove('h-96');
+                widget.classList.add('h-11'); // Collapse to just the header
+                icon.style.transform = "rotate(-90deg)";
+            } else {
+                widget.classList.remove('h-11');
+                widget.classList.add('h-96');
+                icon.style.transform = "rotate(0deg)";
+            }
+        }
+
+        // Send message to Gemini
+        // Send message to OCEANIX Copilot
+        async function sendChat() {
+            const input = document.getElementById('chat-input'); 
+            const msg = input.value.trim(); 
+            if(!msg) return;
+            
+            const box = document.getElementById('chat-box'); 
+            const btn = document.getElementById('chat-send-btn');
+            
+            // Append User Message
+            box.innerHTML += `<div class="bg-teal-900/50 p-3 rounded-xl text-white self-end text-right w-[85%] border border-teal-500 shadow-md">${msg}</div>`; 
+            input.value = '';
+            box.scrollTop = box.scrollHeight;
+
+            // Show Typing Indicator & Lock Button
+            btn.disabled = true;
+            btn.innerText = "...";
+            const typingId = "typing-" + Date.now();
+            box.innerHTML += `<div id="${typingId}" class="bg-ocean-mid p-3 rounded-xl text-gray-400 self-start w-[85%] border border-[rgba(10,75,107,0.5)] italic">Processing query...</div>`;
+            box.scrollTop = box.scrollHeight;
+            
+            try {
+                const res = await fetch('/api/chat', { 
+                    method: 'POST', 
+                    headers: { 'Content-Type': 'application/json' }, 
+                    body: JSON.stringify({ message: msg }) 
+                });
+                const data = await res.json();
+                
+                // Parse the **bold** text from the backend into HTML <strong> tags with a teal color
+                let formattedResponse = data.response.replace(/\*\*(.*?)\*\*/g, '<strong class="text-teal-400">$1</strong>');
+                
+                // Replace Typing Indicator with Bot Response
+                document.getElementById(typingId).remove();
+                box.innerHTML += `<div class="bg-ocean-mid p-3 rounded-xl text-gray-100 self-start w-[85%] border border-[rgba(10,75,107,0.5)] shadow-md leading-relaxed whitespace-pre-line">${formattedResponse}</div>`; 
+            } catch(e) {
+                document.getElementById(typingId).remove();
+                box.innerHTML += `<div class="bg-coral/20 p-3 rounded-xl text-coral self-start w-[85%] border border-coral/50">Backend connection error.</div>`; 
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "SEND";
+                box.scrollTop = box.scrollHeight;
+            }
+        }
+        document.getElementById('chat-input').addEventListener('keypress', e => { if (e.key === 'Enter') sendChat(); });
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

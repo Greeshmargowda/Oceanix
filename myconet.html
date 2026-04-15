@@ -1,0 +1,606 @@
+{% extends "base.html" %}
+
+{% block page_title %}MycoNet: Fungal Bioremediation Platform{% endblock %}
+
+{% block extra_css %}
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+<style>
+/* CSS ISOLATION: Scoped purely to this specific app to prevent breaking OCEANIX */
+.myconet-wrapper {
+  --m-bg: #0a0f0a; --m-bg2: #0f160f; --m-bg3: #141e14;
+  --m-panel: rgba(15,22,15,0.9); --m-border: rgba(80,200,80,0.12); --m-bord2: rgba(80,200,80,0.3);
+  --m-green: #4dff91; --m-gdim: #2a9e55; --m-gdark: #1a5e35;
+  --m-amber: #ffb830; --m-red: #ff4d4d; --m-blue: #4dcfff; --m-purple: #b47dff;
+  --m-text: #d4edd4; --m-tdim: #5a7a5a; --m-tmid: #8aaa8a;
+  font-family: 'Space Grotesk', sans-serif;
+  color: var(--m-text);
+}
+
+.myconet-wrapper .m-nav { display:flex; gap:6px; flex-wrap:wrap; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid var(--m-border); }
+.myconet-wrapper .nb { padding:8px 16px; border:none; background:rgba(0,0,0,0.2); color:var(--m-tdim); font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:1px; cursor:pointer; border-radius:4px; transition:all 0.2s; border:1px solid var(--m-border); }
+.myconet-wrapper .nb:hover { color:var(--m-green); border-color:var(--m-border); }
+.myconet-wrapper .nb.active { background:rgba(77,255,145,0.1); color:var(--m-green); border-color:var(--m-bord2); }
+
+.myconet-wrapper .m-tab { display:none; animation:fi 0.3s ease; }
+.myconet-wrapper .m-tab.active { display:block; }
+@keyframes fi { from {opacity:0; transform:translateY(6px);} to {opacity:1;} }
+
+.myconet-wrapper .m-card { background:var(--m-panel); border:1px solid var(--m-border); border-radius:8px; padding:20px; backdrop-filter:blur(20px); }
+.myconet-wrapper .ct { font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:2px; color:var(--m-tdim); margin-bottom:14px; display:flex; align-items:center; gap:8px; text-transform: uppercase; }
+.myconet-wrapper .ct::before { content:''; display:block; width:5px; height:5px; border-radius:50%; background:var(--m-green); }
+
+.myconet-wrapper .g2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.myconet-wrapper .g3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; }
+.myconet-wrapper .pb { height:4px; background:rgba(255,255,255,0.07); border-radius:2px; overflow:hidden; margin-top:7px; }
+.myconet-wrapper .pbf { height:100%; border-radius:2px; background:linear-gradient(90deg,var(--m-gdark),var(--m-green)); transition:width 1.2s ease; }
+.myconet-wrapper .sb { padding:3px 10px; border-radius:10px; font-size:10px; font-family:'JetBrains Mono',monospace; }
+.myconet-wrapper .sb.verified { background:rgba(77,255,145,0.1); color:var(--m-green); border:1px solid var(--m-border); }
+.myconet-wrapper .sb.dispatched { background:rgba(255,184,48,0.1); color:var(--m-amber); border:1px solid rgba(255,184,48,0.2); }
+.myconet-wrapper .sb.pending { background:rgba(100,100,100,0.1); color:var(--m-tdim); border:1px solid rgba(100,100,100,0.2); }
+
+/* KPI */
+.myconet-wrapper .kpi-bar { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-bottom:20px; }
+.myconet-wrapper .kpi { background:var(--m-panel); border:1px solid var(--m-border); border-radius:8px; padding:16px; }
+.myconet-wrapper .kv { font-family:'JetBrains Mono',monospace; font-size:28px; font-weight:700; color:var(--m-green); }
+.myconet-wrapper .ks { font-size:11px; color:var(--m-tdim); margin-top:4px; text-transform: uppercase; letter-spacing: 1px; }
+.myconet-wrapper .kd { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--m-green); margin-top:6px; }
+
+/* Table */
+.myconet-wrapper .tbl { width:100%; border-collapse:collapse; }
+.myconet-wrapper .tbl th { font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:1px; color:var(--m-tdim); padding:10px 12px; text-align:left; border-bottom:1px solid var(--m-border); }
+.myconet-wrapper .tbl td { font-size:11px; padding:12px 10px; border-bottom:1px solid rgba(80,200,80,0.05); color:var(--m-text); font-family:'JetBrains Mono',monospace; }
+.myconet-wrapper .tbl tr:hover td { background:rgba(77,255,145,0.05); }
+
+/* Activity */
+.myconet-wrapper .af { max-height:280px; overflow-y:auto; padding-right: 8px;}
+.myconet-wrapper .ai { display:flex; gap:12px; padding:12px 0; border-bottom:1px solid rgba(80,200,80,0.05); }
+.myconet-wrapper .ai:last-child { border-bottom:none; }
+.myconet-wrapper .aico { width:32px; height:32px; border-radius:50%; background:rgba(77,255,145,0.07); border:1px solid var(--m-border); display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0; }
+.myconet-wrapper .at { font-size:11px; color:var(--m-tdim); line-height:1.6; }
+.myconet-wrapper .at strong { color:var(--m-text); }
+.myconet-wrapper .att { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--m-green); margin-top:4px; }
+
+/* Fisherman Chatbot */
+.myconet-wrapper .chat-c { background:#0d1a0d; border-radius:10px; border:1px solid var(--m-border); overflow:hidden; }
+.myconet-wrapper .chat-h { background:#1a2e1a; padding:12px 16px; display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--m-border); }
+.myconet-wrapper .chat-av { width:36px; height:36px; border-radius:50%; background:var(--m-gdark); display:flex; align-items:center; justify-content:center; font-size:18px; }
+.myconet-wrapper .chat-nm { font-size:14px; font-weight:600; color: white;}
+.myconet-wrapper .chat-st { font-size:10px; color:var(--m-green); }
+.myconet-wrapper .chat-b { padding:16px; min-height:300px; max-height:400px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; }
+.myconet-wrapper .msg { max-width:85%; padding:10px 14px; border-radius:12px; font-size:12px; line-height:1.6; animation:mp 0.3s ease; }
+@keyframes mp { from {opacity:0; transform:scale(0.95);} to {opacity:1; transform:scale(1);} }
+.myconet-wrapper .msg.user { background:#1a3a1a; align-self:flex-start; border-bottom-left-radius:2px; }
+.myconet-wrapper .msg.bot { background:#25613a; color:#e8ffe8; align-self:flex-end; border-bottom-right-radius:2px; }
+.myconet-wrapper .chat-ir { display:flex; gap:10px; padding:12px 16px; border-top:1px solid var(--m-border); background:#111a11; }
+.myconet-wrapper .ci { flex:1; background:rgba(255,255,255,0.04); border:1px solid var(--m-border); border-radius:24px; padding:10px 16px; color:var(--m-text); font-family:'Space Grotesk',sans-serif; font-size:12px; outline:none; }
+.myconet-wrapper .ci:focus { border-color:var(--m-bord2); }
+.myconet-wrapper .csend { background:var(--m-gdark); border:none; border-radius:50%; width:38px; height:38px; color:var(--m-green); cursor:pointer; font-size:16px; transition:all 0.2s; }
+.myconet-wrapper .csend:hover { background:var(--m-green); color:#000; }
+.myconet-wrapper .qbs { display:flex; flex-wrap:wrap; gap:6px; padding:10px 16px; background:#111a11; }
+.myconet-wrapper .qb { background:rgba(77,255,145,0.07); border:1px solid var(--m-border); color:var(--m-green); font-family:'JetBrains Mono',monospace; font-size:10px; padding:6px 12px; border-radius:16px; cursor:pointer; transition:all 0.2s; }
+.myconet-wrapper .qb:hover { background:rgba(77,255,145,0.2); }
+
+/* Supply */
+.myconet-wrapper .sc { display:flex; gap:0; overflow-x:auto; margin-bottom:20px; }
+.myconet-wrapper .scs { flex:1; min-width:180px; padding:16px; border:1px solid var(--m-border); background:rgba(5,10,5,0.7); position:relative; }
+.myconet-wrapper .scs:not(:last-child)::after { content:'→'; position:absolute; right:-13px; top:50%; transform:translateY(-50%); color:var(--m-gdim); font-size:20px; z-index:2; }
+.myconet-wrapper .scn { font-family:'JetBrains Mono',monospace; font-size:28px; font-weight:700; color:rgba(77,255,145,0.12); margin-bottom:6px; }
+.myconet-wrapper .sct { font-size:13px; font-weight:600; color:var(--m-green); margin-bottom:6px; }
+.myconet-wrapper .scd { font-size:11px; color:var(--m-tdim); line-height:1.6; }
+.myconet-wrapper .scc { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--m-amber); margin-top:8px; }
+.myconet-wrapper .mh { background:rgba(77,255,145,0.07); border:1px solid var(--m-bord2); border-radius:6px; padding:16px; display:flex; justify-content:space-around; align-items:center; margin-top:16px; }
+.myconet-wrapper .mhv { font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:700; color:var(--m-green); }
+.myconet-wrapper .mhl { font-size:10px; color:var(--m-tdim); margin-top:4px; text-transform: uppercase; }
+.myconet-wrapper .shgr { display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid rgba(80,200,80,0.05); }
+.myconet-wrapper .shgr:last-child { border-bottom:none; }
+
+/* Blockchain */
+.myconet-wrapper .bcf { display:flex; flex-direction:column; gap:0; }
+.myconet-wrapper .bcs { display:flex; gap:16px; position:relative; }
+.myconet-wrapper .bcs:not(:last-child)::before { content:''; position:absolute; left:20px; top:46px; bottom:-10px; width:2px; background:linear-gradient(to bottom,var(--m-gdim),transparent); z-index:0; }
+.myconet-wrapper .bci { width:42px; height:42px; border-radius:50%; border:2px solid var(--m-bord2); background:rgba(77,255,145,0.07); display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; z-index:1; }
+.myconet-wrapper .bcc { flex:1; padding:10px 0 20px; }
+.myconet-wrapper .bcl { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--m-green); letter-spacing:2px; margin-bottom:4px; font-weight: bold;}
+.myconet-wrapper .bctit { font-size:15px; font-weight:600; margin-bottom:6px; color: white;}
+.myconet-wrapper .bcdesc { font-size:12px; color:var(--m-tdim); line-height:1.6; }
+.myconet-wrapper .code { background:rgba(0,0,0,0.6); border:1px solid var(--m-border); border-radius:6px; padding:12px; margin-top:10px; font-family:'JetBrains Mono',monospace; font-size:11px; color:#7dff9a; line-height:1.7; overflow-x:auto; }
+.myconet-wrapper .splits { display:flex; gap:8px; margin-top:12px; }
+.myconet-wrapper .split { flex:1; padding:12px; border-radius:6px; text-align:center; font-family:'JetBrains Mono',monospace; font-size:22px; font-weight:700; }
+.myconet-wrapper .txlog { background:rgba(0,0,0,0.5); border:1px solid var(--m-border); border-radius:6px; padding:12px; max-height:160px; overflow-y:auto; margin-top:12px; }
+.myconet-wrapper .txe { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--m-tdim); padding:4px 0; border-bottom:1px solid rgba(80,200,80,0.04); }
+
+/* MHS */
+.myconet-wrapper .mhsf { background:rgba(0,0,0,0.55); border:1px solid var(--m-border); border-radius:6px; padding:14px; font-family:'JetBrains Mono',monospace; font-size:12px; color:#7dff9a; line-height:1.9; margin-bottom:16px; }
+.myconet-wrapper .fw { display:flex; flex-direction:column; gap:8px; }
+.myconet-wrapper .fwi { display:flex; align-items:center; gap:12px; padding:12px 14px; background:rgba(5,10,5,0.7); border:1px solid var(--m-border); border-radius:6px; font-size:11px; color:var(--m-tdim); }
+.myconet-wrapper .fwd { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.myconet-wrapper .buyers { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+.myconet-wrapper .buyer { background:rgba(5,10,5,0.8); border:1px solid var(--m-border); border-radius:6px; padding:16px; }
+.myconet-wrapper .buyert { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--m-amber); letter-spacing:1px; margin-bottom:6px; font-weight: bold;}
+.myconet-wrapper .buyerd { font-size:11px; color:var(--m-tdim); line-height:1.6; }
+.myconet-wrapper .buyerp { font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--m-green); margin-top:8px; }
+
+/* Forms */
+.myconet-wrapper .simbtn { width: 100%; padding:12px 20px; background:rgba(77,255,145,0.09); border:1px solid var(--m-bord2); color:var(--m-green); font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:2px; cursor:pointer; border-radius:6px; transition:all 0.2s; font-weight: bold;}
+.myconet-wrapper .simbtn:hover { background:rgba(77,255,145,0.22); }
+.myconet-wrapper .fg { display:grid; grid-template-columns:1fr; gap:8px; margin-bottom:10px; }
+.myconet-wrapper .fg label { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--m-tdim); letter-spacing:1px; display:block; margin-bottom:2px; font-weight: bold;}
+.myconet-wrapper .fg input, .myconet-wrapper .fg select { width:100%; background:rgba(255,255,255,0.04); border:1px solid var(--m-border); border-radius:6px; padding:10px 12px; color:var(--m-text); font-family:'JetBrains Mono',monospace; font-size:12px; outline:none; }
+.myconet-wrapper .fg input:focus, .myconet-wrapper .fg select:focus { border-color:var(--m-bord2); }
+.myconet-wrapper .sbmit { width:100%; padding:12px; background:var(--m-gdark); border:1px solid var(--m-green); color:var(--m-green); font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:2px; cursor:pointer; border-radius:6px; transition:all 0.2s; font-weight: bold; margin-top: 10px;}
+.myconet-wrapper .sbmit:hover { background:rgba(77,255,145,0.18); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="myconet-wrapper max-w-[1400px] mx-auto fade-in">
+    
+    <div class="m-nav">
+        <button class="nb active" onclick="showMTab('dashboard',this)">📊 DASHBOARD</button>
+        <button class="nb" onclick="showMTab('fisherman',this)">🐟 L1 FISHERMAN</button>
+        <button class="nb" onclick="showMTab('supply',this)">🍄 L2 SUPPLY</button>
+        <button class="nb" onclick="showMTab('blockchain',this)">⛓ L3 BLOCKCHAIN</button>
+        <button class="nb" onclick="showMTab('mhs',this)">🌊 L4 HEALTH INDEX</button>
+    </div>
+
+    <div id="mtab-dashboard" class="m-tab active">
+        <div class="kpi-bar">
+            <div class="kpi"><div class="kv" id="kpi-r">4</div><div class="ks">Spill Reports</div><div class="kd">↑ 3 this week</div></div>
+            <div class="kpi"><div class="kv" id="kpi-m">2</div><div class="ks">Mats Verified</div><div class="kd">↑ 12 this month</div></div>
+            <div class="kpi"><div class="kv" id="kpi-c">6</div><div class="ks">MycoCreds Minted</div><div class="kd">≈ ₹<span id="kpi-inr">6,000</span></div></div>
+            <div class="kpi"><div class="kv">8</div><div class="ks">Active SHGs</div><div class="kd">3 hubs online</div></div>
+            <div class="kpi"><div class="kv" id="kpi-mhs-main">87</div><div class="ks">Zone MHS Avg</div><div class="kd">↑ 4 pts this week</div></div>
+        </div>
+        <div class="g2" style="margin-bottom:16px;">
+            <div class="m-card">
+                <div class="ct">ACTIVE SPILL REPORTS</div>
+                <table class="tbl"><thead><tr><th>ID</th><th>LOCATION</th><th>TYPE</th><th>SPREAD</th><th>STATUS</th><th>CREDITS</th></tr></thead><tbody id="rtbody"></tbody></table>
+            </div>
+            <div class="m-card"><div class="ct">ACTIVITY FEED</div><div class="af" id="afeed"></div></div>
+        </div>
+        <div class="g3">
+            <div class="m-card"><div class="ct">COASTAL ZONE MHS TREND</div><canvas id="mhsChart" height="120"></canvas></div>
+            <div class="m-card"><div class="ct">CREDIT ECONOMY SPLIT</div><canvas id="creditChart" height="120"></canvas></div>
+            <div class="m-card">
+                <div class="ct">MAT INVENTORY — HUBS</div>
+                <div style="margin-top:10px;">
+                    <div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span>Mangalore Hub</span><span style="font-family:'JetBrains Mono',monospace;color:var(--m-green)" id="hub1">50</span></div><div class="pb"><div class="pbf" id="hub1b" style="width:100%"></div></div></div>
+                    <div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span>Udupi Hub</span><span style="font-family:'JetBrains Mono',monospace;color:var(--m-green)" id="hub2">48</span></div><div class="pb"><div class="pbf" id="hub2b" style="width:96%"></div></div></div>
+                    <div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span>Karwar Hub</span><span style="font-family:'JetBrains Mono',monospace;color:var(--m-green)" id="hub3">45</span></div><div class="pb"><div class="pbf" id="hub3b" style="width:90%"></div></div></div>
+                    <div style="font-size:10px;color:var(--m-tdim);margin-top:10px; font-style: italic;">⚡ 6-hour dispatch SLA · 200km coastline</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="mtab-fisherman" class="m-tab">
+        <div class="g2">
+            <div>
+                <div class="m-card" style="margin-bottom:16px;">
+                    <div class="ct">REPORT A SPILL — SUBMIT TO WHATSAPP BOT</div>
+                    <div class="fg"><label>GPS LATITUDE</label><input type="number" id="f-lat" value="13.4521" step="0.0001"/></div>
+                    <div class="fg"><label>GPS LONGITUDE</label><input type="number" id="f-lon" value="74.8832" step="0.0001"/></div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                        <div class="fg"><label>SPILL TYPE</label><select id="f-type"><option>OIL</option><option>CHEMICAL</option><option>UNKNOWN</option></select></div>
+                        <div class="fg"><label>SPREAD (METRES)</label><input type="number" id="f-spread" value="15" min="1" max="500"/></div>
+                    </div>
+                    <div class="fg"><label>FISHERMAN ID</label><input type="text" id="f-id" value="KA-MNG-447"/></div>
+                    <button class="sbmit" onclick="submitSpill()">📍 SUBMIT SPILL REPORT</button>
+                </div>
+                <div class="m-card">
+                    <div class="ct">DESIGNED FOR ₹3,000 FEATURE PHONES</div>
+                    <div style="display:flex;flex-direction:column;gap:10px;">
+                        <div style="display:flex;gap:12px;padding:12px;background:rgba(5,10,5,0.7);border:1px solid var(--m-border);border-radius:6px;font-size:11px;"><span style="font-size:18px;">📱</span><div><strong style="color: white">No smartphone needed</strong><br/><span style="color:var(--m-tdim); line-height: 1.5; display: inline-block; margin-top: 4px;">WhatsApp on KaiOS (JioPhone). SMS fallback via Twilio.</span></div></div>
+                        <div style="display:flex;gap:12px;padding:12px;background:rgba(5,10,5,0.7);border:1px solid var(--m-border);border-radius:6px;font-size:11px;"><span style="font-size:18px;">🌐</span><div><strong style="color: white">Auto language detection</strong><br/><span style="color:var(--m-tdim); line-height: 1.5; display: inline-block; margin-top: 4px;">Tamil, Kannada, Malayalam, English. GPS numbers are universal.</span></div></div>
+                        <div style="display:flex;gap:12px;padding:12px;background:rgba(5,10,5,0.7);border:1px solid var(--m-border);border-radius:6px;font-size:11px;"><span style="font-size:18px;">🌊</span><div><strong style="color: white">Offline resilience</strong><br/><span style="color:var(--m-tdim); line-height: 1.5; display: inline-block; margin-top: 4px;">Send report when returning to shore. GPS + time still useful.</span></div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="m-card">
+                <div class="ct">MYCONET BOT — WHATSAPP CONVERSATION</div>
+                <div class="chat-c">
+                    <div class="chat-h"><div class="chat-av">🍄</div><div><div class="chat-nm">MycoNet Bot</div><div class="chat-st">● online — auto-reply &lt;4 seconds</div></div></div>
+                    <div class="chat-b" id="mycoChatBody"></div>
+                    <div class="qbs" id="mycoQuickBtns"></div>
+                    <div class="chat-ir">
+                        <input class="ci" id="mycoChatInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendMycoChat()"/>
+                        <button class="csend" onclick="sendMycoChat()">➤</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="mtab-supply" class="m-tab">
+        <div style="overflow-x:auto;margin-bottom:20px;">
+            <div class="sc" style="min-width:800px;">
+                <div class="scs"><div class="scn">01</div><div class="sct">Spawn Sourcing</div><div class="scd">ICAR Mangalore + KVK supply certified Pleurotus ostreatus spawn. Same strain used for edible mushrooms.</div><div class="scc">₹40/kg → inoculates 5 mats</div></div>
+                <div class="scs"><div class="scn">02</div><div class="sct">Substrate Prep</div><div class="scd">Paddy straw + lime water sterilisation. 10% spawn weight ratio. Packed into 30×30cm net bags with QR tag.</div><div class="scc">₹20 total material cost/mat</div></div>
+                <div class="scs"><div class="scn">03</div><div class="sct">Incubation QC</div><div class="scd">14–21 days at 25–30°C. AI scores mycelium coverage from photo. &lt;70% rejected + materials reimbursed.</div><div class="scc">21-day production cycle</div></div>
+                <div class="scs"><div class="scn">04</div><div class="sct">Hub Storage</div><div class="scd">Vacuum-sealed (~3 week shelf life) at Mangalore, Udupi, Karwar. 50 mat buffer each. 6-hour dispatch SLA.</div><div class="scc">200km coastline covered</div></div>
+                <div class="scs"><div class="scn">05</div><div class="sct">Payment</div><div class="scd">Smart contract releases UPI payment within 48hrs of verified deployment. No invoice, no paperwork.</div><div class="scc">₹230/mat → ₹210 net margin</div></div>
+            </div>
+        </div>
+        <div class="g2" style="margin-bottom:16px;">
+            <div class="m-card">
+                <div class="ct">UNIT ECONOMICS PER MAT</div>
+                <table class="tbl"><thead><tr><th>ITEM</th><th>COST</th></tr></thead><tbody>
+                    <tr><td>Paddy straw substrate</td><td>~₹5</td></tr>
+                    <tr><td>Lime (sterilisation)</td><td>~₹3</td></tr>
+                    <tr><td>Pleurotus spawn (8g)</td><td>~₹8</td></tr>
+                    <tr><td>Net bag + QR tag</td><td>~₹4</td></tr>
+                    <tr><td><strong style="color: white">Total material cost</strong></td><td><strong style="color: white">₹20</strong></td></tr>
+                    <tr><td>Platform payment per verified mat</td><td>₹230</td></tr>
+                    <tr><td><strong style="color:var(--m-green)">Net margin per mat</strong></td><td><strong style="color:var(--m-green)">₹210</strong></td></tr>
+                </tbody></table>
+                <div class="mh">
+                    <div><div class="mhv">₹210</div><div class="mhl">Net/mat</div></div>
+                    <div><div class="mhv">21d</div><div class="mhl">Cycle time</div></div>
+                    <div><div class="mhv">₹2,100</div><div class="mhl">Monthly (10 mats)</div></div>
+                    <div><div class="mhv">0</div><div class="mhl">New equipment</div></div>
+                </div>
+            </div>
+            <div class="m-card">
+                <div class="ct">SHG CULTIVATOR DASHBOARD</div>
+                <div id="shgDash"></div>
+            </div>
+        </div>
+        <div class="m-card">
+            <div class="ct">QC PHOTO VERIFICATION — AI MYCELIUM SCORING</div>
+            <div class="g3" style="margin-bottom:16px;">
+                <div style="text-align:center;padding:20px;background:rgba(5,10,5,0.7);border:1px solid var(--m-border);border-radius:6px;"><div style="font-size:48px;margin-bottom:10px;">📸</div><div style="font-size:11px;color:var(--m-tdim); line-height: 1.5;">Cultivator photographs mat against white background. Uploads via WhatsApp.</div></div>
+                <div style="text-align:center;padding:20px;background:rgba(5,10,5,0.7);border:1px solid var(--m-border);border-radius:6px;"><div style="font-size:48px;margin-bottom:10px;">🤖</div><div style="font-size:11px;color:var(--m-tdim); line-height: 1.5;">AI scores white mycelium thread coverage 0–100%. Threshold: 70% to pass quality gate.</div></div>
+                <div style="text-align:center;padding:20px;background:rgba(5,10,5,0.7);border:1px solid var(--m-border);border-radius:6px;"><div style="font-size:48px;margin-bottom:10px;">✅</div><div style="font-size:11px;color:var(--m-tdim); line-height: 1.5;">Pass → mat moves to hub. Fail → materials reimbursed ₹20. No ineffective mats reach sea.</div></div>
+            </div>
+            <button class="simbtn" onclick="simQC()">▶ SIMULATE QC CHECK</button>
+            <div id="qcResult" style="margin-top:12px;font-family:'JetBrains Mono',monospace;font-size:12px;"></div>
+        </div>
+    </div>
+
+    <div id="mtab-blockchain" class="m-tab">
+        <div class="g2">
+            <div class="m-card">
+                <div class="ct">VERIFICATION → CREDIT MINT FLOW</div>
+                <div class="bcf">
+                    <div class="bcs"><div class="bci">📸</div><div class="bcc"><div class="bcl">TRIGGER</div><div class="bctit">AI + GPS Double Verification</div><div class="bcdesc">Photo passes two checks: AI confirms mat visible + floating, GPS matches report within 500m. Both must pass. This is the immutable source of truth.</div></div></div>
+                    <div class="bcs"><div class="bci">⛓</div><div class="bcc"><div class="bcl">SMART CONTRACT</div><div class="bctit">ERC-20 MycoCred Minted on Polygon</div><div class="bcdesc">Flask oracle fires event to Solidity contract. 3 tokens minted: 1 token = 1kg CO₂e (Stamets 1.5kg HC × 2 bioaccumulation factor = 3kg CO₂e/mat).</div><div class="code">function mintOnVerification(<br/>  address fisherman, address cultivator,<br/>  uint256 reportId<br/>) external onlyOracle {<br/>  _mint(fisherman, 1.5 ether);   // 1.5 tokens<br/>  _mint(cultivator, 0.75 ether); // 0.75 tokens<br/>  _mint(treasury, 0.75 ether);   // 0.75 tokens<br/>  emit Remediation(reportId, block.timestamp);<br/>}</div></div></div>
+                    <div class="bcs"><div class="bci">🌱</div><div class="bcc"><div class="bcl">MARKETPLACE</div><div class="bctit">Toucan Protocol BCT Pool (Polygon)</div><div class="bcdesc">MycoCred bridged to Toucan's Base Carbon Tonne pool — live voluntary carbon market. Corporate buyers: shipping companies, coastal hotels, fishing fleets. ₹500–2,000/tonne.</div></div></div>
+                    <div class="bcs"><div class="bci">💰</div><div class="bcc"><div class="bcl">REVENUE SPLIT</div><div class="bctit">Auto On-Chain Distribution</div><div class="bcdesc">No human handles money. Contract splits revenue instantly on credit sale.</div>
+                        <div class="splits">
+                            <div class="split" style="background:rgba(77,255,145,0.08);border:1px solid var(--m-border);color:var(--m-green)">50%<div style="font-size:10px;color:var(--m-tdim);font-weight:400;margin-top:2px;">Fisherman</div></div>
+                            <div class="split" style="background:rgba(180,125,255,0.08);border:1px solid rgba(180,125,255,0.2);color:var(--m-purple)">25%<div style="font-size:10px;color:var(--m-tdim);font-weight:400;margin-top:2px;">SHG</div></div>
+                            <div class="split" style="background:rgba(255,184,48,0.08);border:1px solid rgba(255,184,48,0.2);color:var(--m-amber)">15%<div style="font-size:10px;color:var(--m-tdim);font-weight:400;margin-top:2px;">Platform</div></div>
+                            <div class="split" style="background:rgba(77,207,255,0.08);border:1px solid rgba(77,207,255,0.2);color:var(--m-blue)">10%<div style="font-size:10px;color:var(--m-tdim);font-weight:400;margin-top:2px;">R&amp;D</div></div>
+                        </div>
+                    </div></div>
+                </div>
+            </div>
+            <div>
+                <div class="m-card" style="margin-bottom:16px;">
+                    <div class="ct">TRANSACTION SIMULATOR</div>
+                    <div style="font-size:11px;color:var(--m-tdim);margin-bottom:14px; line-height: 1.5;">Simulate a verified remediation event and watch the credit mint execute on Polygon.</div>
+                    <div class="fg"><label>FISHERMAN WALLET</label><input type="text" id="bc-fish" value="0x7f3c...4a21"/></div>
+                    <div class="fg"><label>CULTIVATOR WALLET</label><input type="text" id="bc-cult" value="0x2a9f...8c44"/></div>
+                    <button class="simbtn" style="margin-top:10px;" onclick="simulateMint()">⛓ SIMULATE MINT TRANSACTION</button>
+                    <div class="txlog" id="txLog"><div class="txe" style="color:var(--m-tdim);font-style:italic;">Transaction log will appear here...</div></div>
+                </div>
+                <div class="m-card">
+                    <div class="ct">JUDGE OBJECTIONS — ANSWERED</div>
+                    <div style="font-size:11px;color:var(--m-tdim);line-height:1.8;">
+                        <strong style="color:var(--m-amber)">"1 mat = 3 credits — why?"</strong><br/>
+                        Stamets et al. (2018): 1.5kg HC per m² per week. HC bioaccumulates ×2 through food chain. Conservative: 1.5 × 2 = 3kg CO₂e per mat. MRV methodology submitted to Verra registry.<br/><br/>
+                        <strong style="color:var(--m-amber)">"Why blockchain, not a database?"</strong><br/>
+                        Corporate ESG buyers need immutable audit trails. Toucan has live buyers on Polygon. Gas: $0.001 per tx on Polygon — doesn't eat fisherman income.<br/><br/>
+                        <strong style="color:var(--m-amber)">At ₹1,000/credit × 20 deployments/month:</strong><br/>
+                        Fishermen earn <span style="color:var(--m-green)">₹30,000/month</span>. SHGs earn <span style="color:var(--m-green)">₹15,000/month</span>. Zero government subsidy required.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="mtab-mhs" class="m-tab">
+        <div class="g2" style="margin-bottom:16px;">
+            <div>
+                <div class="m-card" style="margin-bottom:16px;">
+                    <div class="ct">MARINE HEALTH SCORE FORMULA — 10km COASTAL GRID</div>
+                    <div class="mhsf">MHS = 100<br/>  − (contamination_events × 8)<br/>  − (unresolved_spills × 15)<br/>  + (remediation_coverage_pct × 0.3)<br/>  + (fish_catch_index × 0.2)<br/>  [clamped 0–100, updated weekly]</div>
+                    <div style="font-size:11px;color:var(--m-tdim);line-height:1.7;">Intentionally transparent — regulators + NGOs can audit it. Grid with 0 spills + active remediation → near 100. Grid with 3 unresolved spills → drops toward 40.</div>
+                </div>
+                <div class="m-card" style="margin-bottom:16px;">
+                    <div class="ct">LIVE MHS CALCULATOR</div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px;">
+                        <div><label style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--m-tdim);letter-spacing:1px;display:block;margin-bottom:6px; font-weight: bold;">CONTAMINATION EVENTS</label><input type="range" id="mhs-cont" min="0" max="10" value="1" oninput="calcMHS()"/><span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--m-green); display: block; margin-top: 4px;" id="cv1">1</span></div>
+                        <div><label style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--m-tdim);letter-spacing:1px;display:block;margin-bottom:6px; font-weight: bold;">UNRESOLVED SPILLS</label><input type="range" id="mhs-unres" min="0" max="5" value="0" oninput="calcMHS()"/><span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--m-red); display: block; margin-top: 4px;" id="cv2">0</span></div>
+                        <div><label style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--m-tdim);letter-spacing:1px;display:block;margin-bottom:6px; font-weight: bold;">REMEDIATION COVERAGE %</label><input type="range" id="mhs-rem" min="0" max="100" value="70" oninput="calcMHS()"/><span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--m-green); display: block; margin-top: 4px;" id="cv3">70</span></div>
+                        <div><label style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--m-tdim);letter-spacing:1px;display:block;margin-bottom:6px; font-weight: bold;">FISH CATCH INDEX (0–100)</label><input type="range" id="mhs-fish" min="0" max="100" value="75" oninput="calcMHS()"/><span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--m-blue); display: block; margin-top: 4px;" id="cv4">75</span></div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:20px;background:rgba(5,10,5,0.8);border:1px solid var(--m-border);border-radius:6px;padding:20px;">
+                        <div style="font-family:'JetBrains Mono',monospace;font-size:64px;font-weight:700;" id="mhsResult">87</div>
+                        <div><div style="font-size:11px;color:var(--m-tdim);font-family:'JetBrains Mono',monospace; font-weight: bold; letter-spacing: 1px;">ZONE MHS SCORE</div><div style="font-size:16px;margin-top:6px; font-weight: bold;" id="mhsLabel">🟢 HEALTHY</div></div>
+                    </div>
+                </div>
+                <div class="m-card">
+                    <div class="ct">WHO PAYS FOR THIS DATA</div>
+                    <div class="buyers">
+                        <div class="buyer"><div class="buyert">MARINE INSURERS</div><div class="buyerd">Price fishing policies based on zone MHS. &lt;50 = higher risk premium.</div><div class="buyerp">₹2L/year API access</div></div>
+                        <div class="buyer"><div class="buyert">KSPCB / MoEFCC</div><div class="buyerd">Real-time coastal contamination data. Currently no citizen-sourced layer.</div><div class="buyerp">Regulatory compliance</div></div>
+                        <div class="buyer"><div class="buyert">MARINE RESEARCHERS</div><div class="buyerd">CMFRI Kochi needs longitudinal spill + recovery dataset for Indian coastline.</div><div class="buyerp">Partnership revenue</div></div>
+                        <div class="buyer"><div class="buyert">COASTAL TOURISM</div><div class="buyerd">Hotels + dive operators display MHS badge as marketing certification.</div><div class="buyerp">₹50,000/year</div></div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <div class="m-card" style="margin-bottom:16px;">
+                    <div class="ct">COASTAL GRID MAP — KARNATAKA (SIMULATED)</div>
+                    <div style="background:rgba(3,10,3,0.9);border-radius:6px;border:1px solid var(--m-border);overflow:hidden;">
+                        <canvas id="mhsMapCanvas" height="320" class="w-full"></canvas>
+                    </div>
+                    <div style="display:flex;gap:12px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--m-tdim);margin-top:10px; font-weight: bold;">
+                        <span><span style="color:var(--m-green)">■</span> MHS 80–100 Healthy</span>
+                        <span><span style="color:var(--m-amber)">■</span> MHS 50–79 Warning</span>
+                        <span><span style="color:var(--m-red)">■</span> MHS &lt;50 Critical</span>
+                    </div>
+                </div>
+                <div class="m-card">
+                    <div class="ct">THE COMPOUNDING FLYWHEEL</div>
+                    <div class="fw" id="flywheel"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ══════════════════════════════════
+// DATA
+// ══════════════════════════════════
+const MycoDB={
+  reports:[
+    {id:'MN-2847',lat:13.4521,lon:74.8832,type:'OIL',spread:15,status:'verified',credits:3,fisherman:'KA-MNG-447'},
+    {id:'MN-2841',lat:13.2100,lon:74.7500,type:'CHEMICAL',spread:30,status:'dispatched',credits:0,fisherman:'KA-UDU-112'},
+    {id:'MN-2838',lat:13.8800,lon:74.9200,type:'OIL',spread:8,status:'verified',credits:3,fisherman:'KA-KRW-089'},
+    {id:'MN-2830',lat:12.9000,lon:74.8000,type:'UNKNOWN',spread:20,status:'pending',credits:0,fisherman:'KA-MNG-201'},
+  ],
+  shgs:[
+    {name:'Mattu SHG',mats:12,pending:3,earned:2520,status:'ready'},
+    {name:'Malpe Women SHG',mats:8,pending:5,earned:1680,status:'incubating'},
+    {name:'Karwar Coastal SHG',mats:15,pending:1,earned:3150,status:'ready'},
+    {name:'Kundapura SHG',mats:6,pending:6,earned:1260,status:'incubating'},
+  ],
+  totalCredits:6
+};
+
+// ══════════════════════════════════
+// TAB NAV
+// ══════════════════════════════════
+function showMTab(id,btn){
+  document.querySelectorAll('.m-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+  document.getElementById('mtab-'+id).classList.add('active');
+  if(btn)btn.classList.add('active');
+  if(id==='mhs'){setTimeout(()=>{drawMHSMap();buildFlywheel();calcMHS();},50);}
+  if(id==='supply')buildSHGDash();
+  if(id==='dashboard'){setTimeout(()=>{drawMHSChart();drawCreditChart();},50);}
+}
+
+// ══════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════
+function buildReports(){
+  document.getElementById('rtbody').innerHTML=MycoDB.reports.map(r=>`<tr><td style="color:var(--m-green); font-weight: bold;">${r.id}</td><td>${r.lat.toFixed(3)}N ${r.lon.toFixed(3)}E</td><td style="color: white">${r.type}</td><td>${r.spread}m</td><td><span class="sb ${r.status}">${r.status.toUpperCase()}</span></td><td style="color:var(--m-amber); font-weight: bold;">${r.credits} cr</td></tr>`).join('');
+}
+function buildActivity(){
+  const items=[
+    {i:'🍄',t:'<strong>MN-2847 verified</strong> — Mat deployed at 13.45°N. 3 MycoCreds minted to KA-MNG-447.',time:'2h ago'},
+    {i:'📦',t:'<strong>Mattu SHG</strong> dispatched 8 mats to Mangalore hub.',time:'5h ago'},
+    {i:'🐟',t:'<strong>14-day follow-up</strong> MN-2838 — area clear. Coverage 78%. Bonus credit added.',time:'8h ago'},
+    {i:'⛓',t:'<strong>Smart contract</strong> — ₹1,500 to fisherman wallet, ₹750 to SHG. Auto-split.',time:'12h ago'},
+    {i:'🌊',t:'<strong>MHS Update</strong> — Mangalore zone improved to 89 (+3). Remediation contributing.',time:'1d ago'},
+    {i:'🚨',t:'<strong>MN-2841</strong> — Chemical spill at 13.21°N. Kit dispatched from Udupi hub.',time:'1d ago'},
+  ];
+  document.getElementById('afeed').innerHTML=items.map(i=>`<div class="ai"><div class="aico">${i.i}</div><div><div class="at">${i.t}</div><div class="att">${i.time}</div></div></div>`).join('');
+}
+function drawMHSChart(){
+  const c=document.getElementById('mhsChart');if(!c)return;
+  c.width=c.parentElement.offsetWidth;const ctx=c.getContext('2d'),w=c.width,h=120;
+  ctx.clearRect(0,0,w,h);
+  const data=[78,80,82,79,83,85,84,86,85,87],n=data.length,px=20,py=10,cw=w-px*2,ch=h-py*2;
+  ctx.strokeStyle='rgba(77,255,145,0.06)';ctx.lineWidth=1;
+  [60,70,80,90,100].forEach(v=>{const y=py+ch*(1-(v-60)/40);ctx.beginPath();ctx.moveTo(px,y);ctx.lineTo(w-px,y);ctx.stroke();});
+  ctx.beginPath();
+  data.forEach((v,i)=>{const x=px+(i/(n-1))*cw,y=py+ch*(1-(v-60)/40);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+  ctx.lineTo(px+cw,py+ch);ctx.lineTo(px,py+ch);ctx.closePath();
+  const g=ctx.createLinearGradient(0,py,0,py+ch);g.addColorStop(0,'rgba(77,255,145,0.2)');g.addColorStop(1,'rgba(77,255,145,0.02)');
+  ctx.fillStyle=g;ctx.fill();
+  ctx.beginPath();data.forEach((v,i)=>{const x=px+(i/(n-1))*cw,y=py+ch*(1-(v-60)/40);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+  ctx.strokeStyle='#4dff91';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='#4dff91';data.forEach((v,i)=>{ctx.beginPath();ctx.arc(px+(i/(n-1))*cw,py+ch*(1-(v-60)/40),4,0,Math.PI*2);ctx.fill();});
+}
+function drawCreditChart(){
+  const c=document.getElementById('creditChart');if(!c)return;
+  c.width=c.parentElement.offsetWidth;const ctx=c.getContext('2d'),w=c.width,h=120;
+  ctx.clearRect(0,0,w,h);
+  const lbls=['Fishermen','SHG','Platform','R&D'],vals=[50,25,15,10],cols=['#4dff91','#b47dff','#ffb830','#4dcfff'];
+  const bw=(w-60)/4,mh=h-40;
+  vals.forEach((v,i)=>{
+    const x=30+i*bw+bw*0.15,bh=(v/50)*mh,y=h-22-bh;
+    const g=ctx.createLinearGradient(0,y,0,y+bh);g.addColorStop(0,cols[i]);g.addColorStop(1,cols[i]+'44');
+    ctx.fillStyle=g;ctx.fillRect(x,y,bw*0.7,bh);
+    ctx.fillStyle=cols[i];ctx.font='bold 11px JetBrains Mono';ctx.textAlign='center';ctx.fillText(v+'%',x+bw*0.35,y-6);
+    ctx.fillStyle='rgba(200,220,200,0.55)';ctx.font='10px Space Grotesk';ctx.fillText(lbls[i],x+bw*0.35,h-5);
+  });
+}
+
+// ══════════════════════════════════
+// WHATSAPP BOT
+// ══════════════════════════════════
+const mycoChatR={'hi':['Vanakkam! 🍄 Welcome to MycoNet.\n\nText SPILL [type] [metres] to report a spill.\nSend BAL to check MycoCredits.'],'hello':['Welcome to MycoNet 🍄 Send SPILL [OIL/CHEMICAL] [metres] to report pollution.'],'bal':[`💰 MycoCredit Balance:\nCredits: ${MycoDB.totalCredits}\nValue: ₹${MycoDB.totalCredits*1000}\nRedeem at Mangalore co-op or UPI cash weekly.`],'help':['Commands:\n• SPILL [type] [metres]\n• BAL — check credits\n• REDEEM — convert to UPI\n• STATUS [ID] — check report'],'redeem':['UPI transfer initiated ₹6,000 → your registered UPI.\nExpected: within 24 hours.']};
+let cState={repId:null};
+
+function initMycoChat(){
+  const cb=document.getElementById('mycoChatBody');cb.innerHTML='';
+  addMycoMsg('bot','Vanakkam! 🍄 I am MycoNet Bot.\n\nSpot a spill at sea? Text me your GPS coordinates.\n\nExample message to send: SPILL OIL 15\n\nYour reports protect the ocean and earn you MycoCredits.','9:00 AM');
+  setMycoQBtns(['SPILL OIL 15','BAL','HELP','Hi']);
+}
+function addMycoMsg(role,text,time){
+  const cb=document.getElementById('mycoChatBody');
+  const d=document.createElement('div');d.className='msg '+role;
+  d.innerHTML='<div>'+text.replace(/\n/g,'<br>')+'</div><div class="mtime">'+(time||new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}))+'</div>';
+  cb.appendChild(d);cb.scrollTop=cb.scrollHeight;
+}
+function setMycoQBtns(btns){document.getElementById('mycoQuickBtns').innerHTML=btns.map(b=>`<button class="qb" onclick="quickMycoSend('${b}')">${b}</button>`).join('');}
+function quickMycoSend(t){document.getElementById('mycoChatInput').value=t;sendMycoChat();}
+function sendMycoChat(){
+  const inp=document.getElementById('mycoChatInput'),text=inp.value.trim();if(!text)return;
+  addMycoMsg('user',text);inp.value='';setTimeout(()=>botMycoReply(text.toUpperCase()),700);
+}
+function botMycoReply(text){
+  const low=text.toLowerCase();let reply='';
+  if(mycoChatR[low]){reply=mycoChatR[low][0];}
+  else if(text.startsWith('SPILL')){
+    const p=text.split(' '),type=p[1]||'OIL',spread=p[2]||'15';
+    cState.repId='MN-'+Math.floor(Math.random()*900+3000);
+    reply=`✅ Report ${cState.repId} created!\n\nKit dispatch from nearest hub within 6 hours.\n\nKit includes:\n• Vacuum-sealed mycelium mat\n• 5m rope + anchor clip\n• QR code sticker\n• Laminated deployment card\n\nEarn 3 MycoCredits on verified deployment.`;
+    setMycoQBtns(['[photo attached]','STATUS '+cState.repId,'BAL']);
+  } else if(text.includes('[PHOTO')||text.includes('PHOTO')){
+    reply=`🤖 AI verification running... (8 seconds)\n\n✅ Verified! Mat detected. GPS matches ${cState.repId||'report'}.\n\n3 MycoCredits added to your account.\nBalance: ${MycoDB.totalCredits+3} credits → ₹${(MycoDB.totalCredits+3)*1000}\n\nSend BAL to check balance.`;
+    MycoDB.totalCredits+=3;setMycoQBtns(['BAL','REDEEM','Hi']);
+  } else if(text.startsWith('STATUS')){
+    const id=text.split(' ')[1]||cState.repId||'MN-2847';
+    const r=MycoDB.reports.find(r=>r.id===id);
+    reply=r?`Report ${id}:\nStatus: ${r.status.toUpperCase()}\nLocation: ${r.lat}°N ${r.lon}°E\nType: ${r.type} | Spread: ${r.spread}m\nCredits earned: ${r.credits}`:'Report not found. Check ID.';
+  } else{reply='Send HELP for commands, or SPILL [type] [metres] to report a spill.';}
+  addMycoMsg('bot',reply);
+}
+function submitSpill(){
+  const lat=parseFloat(document.getElementById('f-lat').value),lon=parseFloat(document.getElementById('f-lon').value);
+  const type=document.getElementById('f-type').value,spread=parseInt(document.getElementById('f-spread').value);
+  const fid=document.getElementById('f-id').value;
+  const id='MN-'+Math.floor(Math.random()*900+3000);
+  MycoDB.reports.unshift({id,lat,lon,type,spread,status:'dispatched',credits:0,fisherman:fid});
+  buildReports();
+  showMTab('fisherman',document.querySelector('.myconet-wrapper .m-nav .nb:nth-child(2)'));
+  setTimeout(()=>addMycoMsg('user',lat.toFixed(4)+' '+lon.toFixed(4)+'\n(GPS auto-detected)'),200);
+  setTimeout(()=>addMycoMsg('bot','Nandri! GPS kidaichuruchu.\nSend: SPILL [type] [metres] to report.'),1100);
+  setTimeout(()=>addMycoMsg('user','SPILL '+type+' '+spread),2000);
+  setTimeout(()=>{addMycoMsg('bot','✅ Report '+id+' created!\nKit dispatches within 6 hours.\nEarn 3 MycoCredits on verification.');setMycoQBtns(['[photo attached]','STATUS '+id,'BAL']);},2900);
+}
+
+// ══════════════════════════════════
+// SUPPLY CHAIN
+// ══════════════════════════════════
+function buildSHGDash(){
+  document.getElementById('shgDash').innerHTML=MycoDB.shgs.map(s=>`
+    <div class="shgr">
+      <div><div style="font-size:13px; color: white; font-weight: 500;">${s.name}</div><div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--m-tdim); margin-top: 2px;">${s.mats} mats sold · ${s.pending} incubating</div></div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:bold;color:var(--m-green)">₹${s.earned.toLocaleString('en-IN')}</div>
+      <div style="font-size:10px;padding:4px 10px;border-radius:12px;font-weight:bold;${s.status==='ready'?'background:rgba(77,255,145,0.1);color:var(--m-green);border:1px solid var(--m-border)':'background:rgba(255,184,48,0.1);color:var(--m-amber);border:1px solid rgba(255,184,48,0.2)'}">
+        ${s.status.toUpperCase()}
+      </div>
+    </div>`).join('');
+}
+function simQC(){
+  const score=Math.floor(Math.random()*42)+54,pass=score>=70;
+  document.getElementById('qcResult').innerHTML=`Batch SHG-MAT-${Math.floor(Math.random()*900+100)} · Coverage: <span style="color:${pass?'var(--m-green)':'var(--m-red)'};font-size:18px;font-weight:700">${score}%</span> · <strong style="color:${pass?'var(--m-green)':'var(--m-red)'}">${pass?'✅ PASS — Moving to hub dispatch':'❌ FAIL — ₹20 materials reimbursed'}</strong>`;
+}
+
+// ══════════════════════════════════
+// BLOCKCHAIN
+// ══════════════════════════════════
+function simulateMint(){
+  const fish=document.getElementById('bc-fish').value,cult=document.getElementById('bc-cult').value;
+  const log=document.getElementById('txLog');log.innerHTML='';
+  const steps=[
+    {d:150,t:'[ORACLE] GPS match: ✅  AI photo check: ✅  Verification confirmed.',c:'var(--m-tdim)'},
+    {d:500,t:`[CONTRACT] mintOnVerification() called · Block: ${Math.floor(Math.random()*9e6+4e7)}`,c:'var(--m-green)'},
+    {d:900,t:`[TX] Mint 1.5 MycoCred → ${fish} · Hash: 0x${Math.random().toString(16).slice(2,10)}...`,c:'var(--m-amber)'},
+    {d:1300,t:`[TX] Mint 0.75 MycoCred → ${cult} · Hash: 0x${Math.random().toString(16).slice(2,10)}...`,c:'var(--m-amber)'},
+    {d:1700,t:`[TX] Mint 0.75 MycoCred → treasury · Hash: 0x${Math.random().toString(16).slice(2,10)}...`,c:'var(--m-amber)'},
+    {d:2100,t:`[EVENT] Remediation(reportId=${Math.floor(Math.random()*3000+1000)}, ts=${Date.now()})`,c:'var(--m-blue)'},
+    {d:2500,t:'[TOUCAN] MycoCred bridged to BCT pool · 3 carbon credits listed on marketplace.',c:'var(--m-purple)'},
+    {d:2900,t:'[SUCCESS] Gas used: 0.000001 MATIC ($0.001) · Revenue split executed ✅',c:'var(--m-green)'},
+  ];
+  steps.forEach(s=>setTimeout(()=>{const d=document.createElement('div');d.className='txe';d.innerHTML=`<span style="color:${s.c}">${s.t}</span>`;log.appendChild(d);log.scrollTop=log.scrollHeight;},s.d));
+  MycoDB.totalCredits+=3;
+  setTimeout(()=>{document.getElementById('kpi-c').textContent=MycoDB.totalCredits;document.getElementById('kpi-inr').textContent=(MycoDB.totalCredits*1000).toLocaleString('en-IN');},3100);
+}
+
+// ══════════════════════════════════
+// MHS
+// ══════════════════════════════════
+function calcMHS(){
+  const cont=+document.getElementById('mhs-cont').value,unres=+document.getElementById('mhs-unres').value;
+  const rem=+document.getElementById('mhs-rem').value,fish=+document.getElementById('mhs-fish').value;
+  document.getElementById('cv1').textContent=cont;document.getElementById('cv2').textContent=unres;
+  document.getElementById('cv3').textContent=rem;document.getElementById('cv4').textContent=fish;
+  const s=Math.max(0,Math.min(100,Math.round(100-cont*8-unres*15+rem*0.3+fish*0.2)));
+  const el=document.getElementById('mhsResult'),lbl=document.getElementById('mhsLabel');
+  el.textContent=s;
+  el.style.color=s>=70?'var(--m-green)':s>=50?'var(--m-amber)':'var(--m-red)';
+  lbl.textContent=s>=70?'🟢 HEALTHY':s>=50?'🟡 WARNING':'🔴 CRITICAL';
+  lbl.style.color=s>=70?'var(--m-green)':s>=50?'var(--m-amber)':'var(--m-red)';
+  document.getElementById('kpi-mhs-main').textContent=s;
+}
+function drawMHSMap(){
+  const c=document.getElementById('mhsMapCanvas');if(!c)return;
+  c.width=c.parentElement.offsetWidth;
+  const ctx=c.getContext('2d'),w=c.width,h=320;
+  ctx.fillStyle='#030d0a';ctx.fillRect(0,0,w,h);
+  // coastline
+  ctx.strokeStyle='rgba(77,255,145,0.25)';ctx.lineWidth=2;
+  const coast=[[w*0.13,10],[w*0.15,55],[w*0.12,100],[w*0.14,145],[w*0.11,190],[w*0.13,235],[w*0.10,300]];
+  ctx.beginPath();ctx.moveTo(coast[0][0],coast[0][1]);coast.forEach(p=>ctx.lineTo(p[0],p[1]));ctx.stroke();
+  // land
+  ctx.fillStyle='rgba(8,18,8,0.85)';ctx.beginPath();ctx.moveTo(0,0);coast.forEach(p=>ctx.lineTo(p[0],p[1]));ctx.lineTo(0,h);ctx.closePath();ctx.fill();
+  // grid cells
+  const grid=[
+    {x:0.22,y:0.05,mhs:89,lbl:'Karwar'},{x:0.38,y:0.05,mhs:84},{x:0.55,y:0.05,mhs:76},
+    {x:0.22,y:0.22,mhs:91,lbl:'Gokarna'},{x:0.4,y:0.22,mhs:88},{x:0.57,y:0.22,mhs:72},
+    {x:0.22,y:0.4,mhs:82,lbl:'Kundapur'},{x:0.41,y:0.4,mhs:44,spill:true},{x:0.59,y:0.4,mhs:67},
+    {x:0.22,y:0.57,mhs:87,lbl:'Udupi',hub:true},{x:0.43,y:0.57,mhs:79},{x:0.61,y:0.57,mhs:81},
+    {x:0.22,y:0.74,mhs:93,lbl:'Mangalore',hub:true},{x:0.45,y:0.74,mhs:85},{x:0.63,y:0.74,mhs:90},
+    {x:0.22,y:0.9,mhs:78,lbl:'Kasaragod'},{x:0.46,y:0.9,mhs:68},{x:0.64,y:0.9,mhs:52,spill:true},
+  ];
+  grid.forEach(g=>{
+    const cx=g.x*w,cy=g.y*h,sz=38;
+    const col=g.mhs>=70?`rgba(77,255,145,${(g.mhs-70)/30*0.35+0.08})`:g.mhs>=50?'rgba(255,184,48,0.28)':'rgba(255,77,77,0.32)';
+    ctx.fillStyle=col;ctx.strokeStyle=g.mhs>=70?'rgba(77,255,145,0.35)':g.mhs>=50?'rgba(255,184,48,0.45)':'rgba(255,77,77,0.55)';
+    ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(cx-sz/2,cy-sz/2,sz,sz,3);ctx.fill();ctx.stroke();
+    ctx.fillStyle=g.mhs>=70?'#4dff91':g.mhs>=50?'#ffb830':'#ff4d4d';
+    ctx.font='bold 11px JetBrains Mono';ctx.textAlign='center';ctx.fillText(g.mhs,cx,cy+4);
+    if(g.lbl){ctx.fillStyle='rgba(180,220,180,0.6)';ctx.font='9px Space Grotesk';ctx.fillText(g.lbl,cx,cy+sz/2+12);}
+    if(g.hub){ctx.strokeStyle='rgba(77,207,255,0.7)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,sz/2+5,0,Math.PI*2);ctx.stroke();}
+    if(g.spill){ctx.fillStyle='rgba(255,77,77,0.8)';ctx.font='14px serif';ctx.fillText('🛢',cx,cy+sz/2+18);}
+  });
+  ctx.fillStyle='rgba(150,210,150,0.45)';ctx.font='10px JetBrains Mono';ctx.textAlign='left';
+  ctx.fillText('◉ = HUB   🛢 = ACTIVE SPILL',15,h-12);
+}
+function buildFlywheel(){
+  const items=[
+    {c:'#4dff91',t:'More fishermen report → richer health index data → more institutional buyers pay for API access'},
+    {c:'#b47dff',t:'More API revenue → higher fisherman credit value → more fishermen recruit their peers'},
+    {c:'#ffb830',t:'More deployments → more verified remediation events → stronger MRV case for Verra registry'},
+    {c:'#4dcfff',t:'Verra registry approval → compliance carbon market access → 10× credit value increase'},
+    {c:'#ff9f4d',t:'More data → better AI verification model → lower fraud rate → higher corporate buyer trust'},
+  ];
+  document.getElementById('flywheel').innerHTML=items.map(i=>`<div class="fwi"><div class="fwd" style="background:${i.c}"></div><div>${i.t.replace(/→/g,'<span style="color:var(--m-gdim);margin:0 5px;font-weight:bold;">→</span>')}</div></div>`).join('');
+}
+
+// ══════════════════════════════════
+// INIT
+// ══════════════════════════════════
+window.addEventListener('load',()=>{
+  buildReports();buildActivity();initMycoChat();buildSHGDash();
+  setTimeout(()=>{drawMHSChart();drawCreditChart();},150);
+  calcMHS();
+});
+window.addEventListener('resize',()=>{
+  drawMHSChart();drawCreditChart();
+  if(document.getElementById('mtab-mhs').classList.contains('active'))drawMHSMap();
+});
+</script>
+{% endblock %}

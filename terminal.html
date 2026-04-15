@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block page_title %}Raw Telemetry Logs{% endblock %}
+
+{% block content %}
+<div class="h-[calc(100vh-160px)] fade-in">
+    <div class="card p-6 h-full w-full bg-[#021018] border border-[rgba(10,75,107,0.5)] shadow-inner flex flex-col">
+        <div class="border-b border-gray-800 pb-3 mb-4 flex justify-between items-center">
+            <span class="text-teal-500 font-mono text-xs font-bold tracking-widest">root@oceanix-node:~# tail -f /var/log/iot_telemetry.log</span>
+            <button onclick="document.getElementById('terminal-out').innerHTML=''" class="text-[10px] text-gray-500 hover:text-white uppercase tracking-widest">Clear Log</button>
+        </div>
+        <div id="terminal-out" class="flex-grow overflow-y-auto font-mono text-[12px] text-teal-400/80 space-y-2 pb-4 pr-2">
+            <div class="text-gray-500 italic">[SYSTEM] Terminal initialized. Listening to WebSocket stream...</div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Listen to the global WebSocket event broadcasted from base.html
+    window.addEventListener('telemetryData', function(e) {
+        const payload = e.detail.payload;
+        const m = payload.metrics;
+        
+        const term = document.getElementById('terminal-out'); 
+        
+        // Format the raw JSON nicely
+        const rawJson = JSON.stringify(m).substring(0, 120);
+        
+        const entry = document.createElement('div');
+        entry.className = "border-b border-ocean-light/20 pb-1";
+        entry.innerHTML = `<span class="text-gray-500">[${payload.timestamp}]</span> INCOMING_PACKET: <span class="text-teal-300">${rawJson}...</span>`;
+        
+        term.appendChild(entry);
+        
+        // Keep scrolled to bottom
+        term.scrollTop = term.scrollHeight;
+    });
+</script>
+{% endblock %}
